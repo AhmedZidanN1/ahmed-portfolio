@@ -850,7 +850,7 @@
         u.uTime.value = t;
         u.uOpacity.value = pts.userData.base * (0.80 + 0.20 * Math.sin(t * (0.35 + i * 0.28) + i));
       });
-      reelScene.visible = name === 'reel';
+      reelScene.visible = name === 'reel' && cReel > 0.45;
       if (reelScene.visible && active) {
         var rp = ap;
         reelScene.position.y = (rp - 0.5) * 0.85;
@@ -870,9 +870,20 @@
         });
         reelScene.userData.head.position.x = -1.15 + rp * 2.3;
       }
-      toolsA.visible = name === 'hero' && lensSt.o > 0.01;
-      toolsB.visible = wide && name === 'about';
-      toolsC.visible = wide && name === 'cta';
+      /* a group only shows while its own section still fills the frame: nothing rides over the next section's text */
+      function cover(secName) {
+        for (var q = 0; q < secs.length; q++) {
+          if (secs[q].name !== secName) continue;
+          var s0 = secs[q];
+          var ov = Math.min(st + innerHeight, s0.top + s0.h) - Math.max(st, s0.top);
+          return ov / innerHeight;
+        }
+        return 0;
+      }
+      var cHero = cover('hero'), cReel = cover('reel'), cAbout = cover('about'), cCta = cover('cta');
+      toolsA.visible = wide ? (name === 'hero' && lensSt.o > 0.01 && cHero > 0.45) : (name === 'hero' && lensSt.o > 0.01 && cHero > 0.75);
+      toolsB.visible = wide && name === 'about' && cAbout > 0.45;
+      toolsC.visible = wide && name === 'cta' && cCta > 0.35;
       /* the about and cta clusters ride the scroll: they climb and turn as their section passes */
       if (wide && active) {
         var sp = ap;
@@ -1196,9 +1207,15 @@
       var st = window.pageYOffset || sc.scrollTop || 0, vh = innerHeight;
       for (var i = 0; i < blocks.length; i++) {
         var b = blocks[i];
-        var p = (st + vh - b.top) / (vh * 0.78);
-        if (p <= -0.15 || p >= 1.35) continue;
-        p = p < 0 ? 0 : (p > 1 ? 1 : p);
+        /* enters early and stays open: no closing, no fading on the way out */
+        /* the reveal finishes within the first ~16% of entry, so the words are already readable as the block lands */
+        var raw = (st + vh - b.top) / (vh * 0.16);
+        if (raw <= -0.2) continue;
+        var p = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
+        if (b.done && p < 1) p = 1;
+        if (p >= 1) b.done = true;
+        /* fully out of frame: allow it to play again next time */
+        if (st > b.top + b.h + vh * 0.4 || st + vh < b.top - vh * 0.4) b.done = false;
         var q = Math.round(p * 40) / 40;
         if (q === b.last) continue;
         b.last = q;
