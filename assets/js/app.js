@@ -277,7 +277,7 @@
   /* ---------------------------------------------------------------- WebGL objects */
   var scene3d = null;
   (function three() {
-    if (!CFG.threeD || reduced || !window.THREE) { document.documentElement.classList.add('lv-static'); return; }
+    if (!CFG.threeD || !window.THREE) { document.documentElement.classList.add('lv-static'); return; }
     var canvas = $('#lv-gl');
     if (!canvas) return;
     var renderer;
@@ -525,20 +525,27 @@
       path(); x.lineWidth = 11; x.strokeStyle = rgba(color, .92); x.stroke();
       path(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.40)'; x.stroke();
       /* glyph */
-      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      var fs = label.length > 2 ? 150 : 205;
+      x.font = '800 ' + fs + 'px Arial, Helvetica, sans-serif';
+      /* centre the glyph's ink, not its advance box, so the label sits dead centre of the tile */
+      var mm = x.measureText(label);
+      var inkL = mm.actualBoundingBoxLeft, inkR = mm.actualBoundingBoxRight;
+      var inkA = mm.actualBoundingBoxAscent, inkD = mm.actualBoundingBoxDescent;
+      var gx = S / 2 + (inkL - inkR) / 2;
+      var gy = S / 2 + (inkA - inkD) / 2;
       x.shadowColor = rgba(color, .95); x.shadowBlur = 30;
       x.fillStyle = color;
-      x.font = '800 ' + (label.length > 2 ? 150 : 205) + 'px Arial, Helvetica, sans-serif';
-      x.fillText(label, S / 2, S / 2 + 8);
+      x.fillText(label, gx, gy);
       x.shadowBlur = 0;
       x.fillStyle = 'rgba(255,255,255,.30)';
-      x.font = '800 ' + (label.length > 2 ? 150 : 205) + 'px Arial, Helvetica, sans-serif';
-      x.fillText(label, S / 2, S / 2 + 6);
+      x.fillText(label, gx, gy - 2);
       var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
       return tex;
     }
     function buildToolTile(label, color, size) {
-      var geo = new THREE.BoxGeometry(size, size, size * 0.15);
+      /* thin slab: no dark side strip, so the label reads dead centre of the tile */
+      var geo = new THREE.BoxGeometry(size, size, size * 0.055);
       var face = new THREE.MeshPhysicalMaterial({
         map: toolTexture(label, color), metalness: 0.30, roughness: 0.14,
         clearcoat: 1, clearcoatRoughness: 0.06, reflectivity: 1, envMapIntensity: 1.1,
@@ -554,7 +561,8 @@
       defs.forEach(function (d) {
         var t = buildToolTile(d.label, d.color, d.size);
         t.position.set(d.x, d.y, d.z || 0);
-        t.rotation.set(d.rx || 0, d.ry || 0, d.rz || 0);
+        /* gentle tilt only: a hard angle pushed the label off the tile's optical centre */
+        t.rotation.set((d.rx || 0) * 0.6, (d.ry || 0) * 0.45, (d.rz || 0) * 0.45);
         t.userData.base = { x: d.x, y: d.y, z: d.z || 0, rx: d.rx || 0, ry: d.ry || 0, rz: d.rz || 0, size: d.size };
         g.add(t);
       });
@@ -599,27 +607,72 @@
     /* a slow field of glowing stars behind every section */
     var starField = (function () {
       var g = new THREE.Group();
-      function layer(count, spread, zNear, zFar, size, color, op) {
+      /* a round glow sprite: soft core, wide halo, no hard edge */
+      var sprite = (function () {
+        var c = document.createElement('canvas'); c.width = c.height = 64;
+        var x = c.getContext('2d');
+        var gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, 'rgba(255,255,255,1)');
+        gr.addColorStop(.16, 'rgba(236,251,255,.96)');
+        gr.addColorStop(.34, 'rgba(165,243,252,.55)');
+        gr.addColorStop(.62, 'rgba(56,189,248,.16)');
+        gr.addColorStop(1, 'rgba(56,189,248,0)');
+        x.fillStyle = gr; x.beginPath(); x.arc(32, 32, 32, 0, 7); x.fill();
+        var t = new THREE.CanvasTexture(c);
+        t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+        return t;
+      })();
+      var mats = [];
+      function layer(count, spread, zNear, zFar, size, color, op, twinkle) {
         var geo = new THREE.BufferGeometry();
-        var p = new Float32Array(count * 3);
+        var p = new Float32Array(count * 3), ph = new Float32Array(count), sz = new Float32Array(count);
         for (var i = 0; i < count; i++) {
           p[i * 3] = (Math.random() - 0.5) * spread;
-          p[i * 3 + 1] = (Math.random() - 0.5) * spread * 0.72;
+          p[i * 3 + 1] = (Math.random() - 0.5) * spread * 0.78;
           p[i * 3 + 2] = zNear + Math.random() * (zFar - zNear);
+          ph[i] = Math.random() * 6.2832;
+          sz[i] = 0.42 + Math.random() * 1.25;
         }
         geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-        var mat = new THREE.PointsMaterial({
-          color: color, size: size, sizeAttenuation: true, transparent: true,
-          opacity: op, depthWrite: false, blending: THREE.AdditiveBlending
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+        geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+        var mat = new THREE.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 }, uTex: { value: sprite }, uSize: { value: size },
+            uColor: { value: new THREE.Color(color) }, uOpacity: { value: op }, uTwinkle: { value: twinkle }
+          },
+          vertexShader: [
+            'attribute float aPhase; attribute float aSize;',
+            'uniform float uTime, uSize, uTwinkle;',
+            'varying float vA;',
+            'void main() {',
+            '  vA = 0.45 + 0.55 * sin(uTime * uTwinkle + aPhase);',
+            '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+            '  gl_PointSize = min(72.0, uSize * aSize * (300.0 / -mv.z));',
+            '  gl_Position = projectionMatrix * mv;',
+            '}'
+          ].join('\n'),
+          fragmentShader: [
+            'uniform sampler2D uTex; uniform vec3 uColor; uniform float uOpacity;',
+            'varying float vA;',
+            'void main() {',
+            '  vec4 t = texture2D(uTex, gl_PointCoord);',
+            '  if (t.a < 0.01) discard;',
+            '  gl_FragColor = vec4(uColor * (0.75 + 0.45 * vA), 1.0) * vec4(1.0, 1.0, 1.0, t.a) * vA * uOpacity;',
+            '}'
+          ].join('\n'),
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
         });
         var pts = new THREE.Points(geo, mat);
         pts.userData.base = op;
+        mats.push(mat);
         g.add(pts);
         return pts;
       }
-      layer(420, 26, -15, -3, 0.055, 0xa5f3fc, 0.85);
-      layer(240, 22, -9, -1, 0.085, 0x38bdf8, 0.55);
-      layer(140, 18, -6, 1, 0.11, 0xe6f1f5, 0.35);
+      layer(520, 30, -18, -6, 0.22, 0xa5f3fc, 0.95, 0.55);
+      layer(300, 24, -11, -2, 0.34, 0x7dd3fc, 0.80, 0.85);
+      layer(170, 20, -7, 2, 0.50, 0xe6f7ff, 0.70, 1.15);
+      g.userData.mats = mats;
       scene.add(g);
       return g;
     })();
@@ -712,16 +765,46 @@
       obj.rotation.set(st.rx, st.ry + (extraRot || 0), st.rz);
       obj.scale.setScalar(st.s);
       obj.visible = st.o > 0.01;
-      obj.traverse(function (o) { if (o.material && o.material.opacity !== undefined && o.material.transparent) o.material.opacity = st.o * 0.95; });
+      var mats = obj.userData._mats;
+      if (!mats) {
+        mats = obj.userData._mats = [];
+        obj.traverse(function (o) {
+          if (o.material && o.material.transparent && o.material.opacity !== undefined) mats.push(o.material);
+        });
+      }
+      for (var i = 0; i < mats.length; i++) mats[i].opacity = st.o * 0.95;
     }
 
     var prog = 0, target = 0;
+    /* prefers-reduced-motion keeps the same rig at a fraction of the travel */
+    var amp = reduced ? 0.16 : 1;
+    var scroller = document.scrollingElement || document.documentElement;
+    function scrollTop() { return window.pageYOffset || scroller.scrollTop || 0; }
     function scrollProgress() {
-      var max = document.documentElement.scrollHeight - innerHeight;
-      return max > 0 ? clamp((lenis ? lenis.scroll : scrollY) / max, 0, 1) : 0;
+      var max = scroller.scrollHeight - innerHeight;
+      return max > 0 ? clamp(scrollTop() / max, 0, 1) : 0;
+    }
+    /* sections are measured on resize only: the frame loop never reads layout */
+    var secs = [];
+    function measureSections() {
+      secs = [].slice.call(document.querySelectorAll('[data-lv]')).map(function (el) {
+        var top = 0, n = el;
+        while (n) { top += n.offsetTop; n = n.offsetParent; }
+        return { el: el, name: el.getAttribute('data-lv'), top: top, h: el.offsetHeight || 1, vis: true };
+      });
+    }
+    measureSections();
+    if ('IntersectionObserver' in window) {
+      var secObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          for (var i = 0; i < secs.length; i++) if (secs[i].el === en.target) secs[i].vis = en.isIntersecting;
+        });
+      }, { rootMargin: '25% 0px 25% 0px', threshold: 0 });
+      secs.forEach(function (s) { secObs.observe(s.el); });
     }
 
     function resize() {
+      measureSections();
       camera.aspect = innerWidth / innerHeight;
       var tall = innerWidth / innerHeight < 0.9;
       camera.fov = tall ? 52 : 38;
@@ -734,6 +817,7 @@
     var t0 = performance.now();
     function loop(now) {
       requestAnimationFrame(loop);
+      if (document.hidden) return;
       var t = (now - t0) / 1000;
       target = scrollProgress();
       prog = mix(prog, target, 0.08);
@@ -750,21 +834,25 @@
       toolsA.position.y += 0.14;
       apply(toolsB, reelSt, 0);
       apply(toolsC, clapSt, 0);
-      /* only the section that owns an object shows it */
-      var secs = $$('[data-lv]');
-      var mid = innerHeight * 0.5, active = secs[0];
-      secs.forEach(function (s) { if (s.getBoundingClientRect().top <= mid) active = s; });
-      var name = active ? active.getAttribute('data-lv') : 'hero';
+      /* only the section that owns an object shows it (cached offsets, no layout read) */
+      var st = scrollTop(), mid = st + innerHeight * 0.5, active = secs[0] || null;
+      for (var si = 0; si < secs.length; si++) { if (secs[si].top <= mid) active = secs[si]; }
+      var name = active ? active.name : 'hero';
+      var ap = active ? clamp((st + innerHeight - active.top) / (innerHeight + active.h), 0, 1) : 0;
       var wide = innerWidth >= 900;
-      starField.rotation.z = t * 0.012;
-      starField.position.y = Math.sin(t * 0.09) * 0.22;
+      starField.rotation.z = t * 0.012 * amp;
       starField.children.forEach(function (pts, i) {
-        pts.material.opacity = pts.userData.base * (0.72 + 0.28 * Math.sin(t * (0.5 + i * 0.35) + i));
+        /* nearer layers travel further: that difference is what reads as depth */
+        var depth = 0.5 + i * 0.8;
+        pts.position.y = Math.sin(t * 0.09) * 0.18 + (prog - 0.5) * depth * 1.9 * amp;
+        pts.position.x = Math.sin(prog * 4 + i * 1.6) * 0.12 * depth * amp;
+        var u = pts.material.uniforms;
+        u.uTime.value = t;
+        u.uOpacity.value = pts.userData.base * (0.80 + 0.20 * Math.sin(t * (0.35 + i * 0.28) + i));
       });
       reelScene.visible = name === 'reel';
       if (reelScene.visible && active) {
-        var rr = active.getBoundingClientRect();
-        var rp = clamp((innerHeight - rr.top) / (innerHeight + rr.height), 0, 1);
+        var rp = ap;
         reelScene.position.y = (rp - 0.5) * 0.85;
         reelScene.rotation.y = (rp - 0.5) * 0.55;
         reelScene.userData.spin.forEach(function (d, i) {
@@ -787,8 +875,7 @@
       toolsC.visible = wide && name === 'cta';
       /* the about and cta clusters ride the scroll: they climb and turn as their section passes */
       if (wide && active) {
-        var ar = active.getBoundingClientRect();
-        var sp = clamp((innerHeight - ar.top) / (innerHeight + ar.height), 0, 1);
+        var sp = ap;
         var drift = (sp - 0.5) * 1.25;
         if (toolsB.visible) {
           toolsB.scale.setScalar(1);
@@ -816,6 +903,15 @@
       } else {
         toolsA.position.y += Math.sin(t * 0.6) * 0.02;
       }
+      /* scroll-driven camera: dolly in, lift and a breath of roll as the page travels */
+      var camZ = 5.2 - prog * 1.05 * amp;
+      var camY = -prog * 0.22 * amp;
+      var camX = Math.sin(prog * Math.PI) * 0.18 * amp;
+      camera.position.x = mix(camera.position.x, camX, 0.10);
+      camera.position.y = mix(camera.position.y, camY, 0.10);
+      camera.position.z = mix(camera.position.z, camZ, 0.10);
+      camera.rotation.x = mix(camera.rotation.x, -prog * 0.055 * amp, 0.10);
+      camera.rotation.z = mix(camera.rotation.z, Math.sin(prog * Math.PI * 2) * 0.012 * amp, 0.10);
       renderer.render(scene, camera);
     }
     requestAnimationFrame(loop);
@@ -1129,3 +1225,33 @@
     }
   }, 6000);
 })();
+
+  /* ---------------------------------------------------------------- light trails (scroll only, own layer) */
+  (function trails() {
+    var wrap = document.getElementById('lv-trails');
+    if (!wrap) return;
+    var els = [].slice.call(wrap.querySelectorAll('i'));
+    if (!els.length) return;
+    function cl(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function mx(a, b, t) { return a + (b - a) * t; }
+    var amp = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.25 : 1;
+    var yTop = [14, 34, 58, 72, 88, 46], speed = [0.55, 0.95, 1.40, 0.72, 1.15, 0.42];
+    var ang = [-13, 9, -6, 16, -11, 4];
+    var scroller = document.scrollingElement || document.documentElement;
+    function top() { return window.pageYOffset || scroller.scrollTop || 0; }
+    var p = 0, tp = 0;
+    (function tick() {
+      requestAnimationFrame(tick);
+      if (document.hidden) return;
+      var max = scroller.scrollHeight - innerHeight;
+      tp = max > 0 ? cl(top() / max, 0, 1) : 0;
+      p = mx(p, tp, 0.10);
+      for (var i = 0; i < els.length; i++) {
+        var travel = (p * speed[i] * 240 * amp + i * 41) % 210;
+        var x = -55 + travel;
+        var fade = Math.sin(Math.min(1, Math.max(0, travel / 210)) * Math.PI);
+        els[i].style.transform = 'translate3d(' + x + 'vw,' + (yTop[i] + Math.sin(p * 5 + i) * 3) + 'vh,0) rotate(' + ang[i] + 'deg)';
+        els[i].style.opacity = (0.34 * fade).toFixed(3);
+      }
+    })();
+  })();
