@@ -281,111 +281,126 @@
     var camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
     camera.position.set(0, 0, 5.2);
 
-    scene.add(new THREE.HemisphereLight(0xffe6b8, 0x0a0908, 0.9));
-    var key = new THREE.DirectionalLight(0xfff0d0, 2.6); key.position.set(3, 4, 5); scene.add(key);
-    var rim = new THREE.DirectionalLight(0x88aaff, 1.6); rim.position.set(-4, -2, 2); scene.add(rim);
-    var fill = new THREE.PointLight(0xfab62a, 12, 14); fill.position.set(1.6, -1.4, 2.4); scene.add(fill);
+    scene.add(new THREE.HemisphereLight(0xd8f6ff, 0x04070a, 0.85));
+    var key = new THREE.DirectionalLight(0xeafcff, 2.4); key.position.set(3, 4, 5); scene.add(key);
+    var rim = new THREE.DirectionalLight(0x22d3ee, 2.2); rim.position.set(-4, -1, 2); scene.add(rim);
+    var fill = new THREE.PointLight(0x38bdf8, 14, 16); fill.position.set(1.6, -1.4, 2.6); scene.add(fill);
 
-    var metal = new THREE.MeshStandardMaterial({ color: 0x24211d, metalness: 0.92, roughness: 0.32 });
-    var black = new THREE.MeshStandardMaterial({ color: 0x0e0d0c, metalness: 0.7, roughness: 0.5 });
-    var gold = new THREE.MeshStandardMaterial({ color: 0xfab62a, metalness: 1, roughness: 0.28 });
-    var glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0a1826, metalness: 0.35, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.05,
-      transparent: true, opacity: 0.9
-    });
+    var CY = 0x22d3ee, CY_HI = 0xa5f3fc, DEEP = 0x062a33;
+    var shell = new THREE.MeshStandardMaterial({ color: 0x0a1418, metalness: 0.85, roughness: 0.35 });
+    var neon = new THREE.MeshStandardMaterial({ color: CY, emissive: CY, emissiveIntensity: 1.6, metalness: 0.2, roughness: 0.3 });
+    var neonSoft = new THREE.MeshBasicMaterial({ color: CY_HI, transparent: true, opacity: 0.35 });
 
-    function textTexture(text, w, h, opts) {
-      opts = opts || {};
+    /* --- a rounded Adobe-style tool tile ------------------------------------ */
+    function tileTexture(letters, bg, fg) {
+      var S = 512;
       var cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
+      cv.width = cv.height = S;
       var x = cv.getContext('2d');
-      x.fillStyle = opts.bg || '#000000';
-      x.fillRect(0, 0, w, h);
-      x.fillStyle = opts.fg || '#c9c2b6';
-      x.font = (opts.weight || 700) + ' ' + (opts.size || Math.round(h * 0.5)) + 'px Arial, sans-serif';
-      x.textBaseline = 'middle';
-      x.letterSpacing = '2px';
-      x.fillText(text, h * 0.1, h * 0.5);
-      var tex = new THREE.CanvasTexture(cv);
-      tex.anisotropy = 4;
-      return tex;
+      x.fillStyle = bg; x.fillRect(0, 0, S, S);
+      var grd = x.createLinearGradient(0, 0, S, S);
+      grd.addColorStop(0, 'rgba(255,255,255,0.10)');
+      grd.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+      grd.addColorStop(1, 'rgba(0,0,0,0.22)');
+      x.fillStyle = grd; x.fillRect(0, 0, S, S);
+      x.strokeStyle = 'rgba(255,255,255,0.16)'; x.lineWidth = 8;
+      x.strokeRect(4, 4, S - 8, S - 8);
+      x.fillStyle = fg;
+      x.font = '700 250px Arial, Helvetica, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(letters, S / 2, S / 2 + 8);
+      var t = new THREE.CanvasTexture(cv);
+      t.anisotropy = 4;
+      return t;
     }
 
-    /* --- lens */
-    function glassTexture() {
-      var cv = document.createElement('canvas');
-      cv.width = cv.height = 512;
-      var x = cv.getContext('2d');
-      var g1 = x.createRadialGradient(256, 250, 10, 256, 256, 256);
-      g1.addColorStop(0, '#2b4d57');
-      g1.addColorStop(0.35, '#142b34');
-      g1.addColorStop(0.72, '#0a1418');
-      g1.addColorStop(1, '#050708');
-      x.fillStyle = g1; x.fillRect(0, 0, 512, 512);
-      var g2 = x.createLinearGradient(60, 60, 300, 300);
-      g2.addColorStop(0, 'rgba(190,225,235,0.42)');
-      g2.addColorStop(0.5, 'rgba(120,170,190,0.06)');
-      g2.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = g2;
-      x.beginPath(); x.ellipse(190, 170, 150, 120, -0.6, 0, Math.PI * 2); x.fill();
-      x.strokeStyle = 'rgba(120,200,210,0.25)'; x.lineWidth = 6;
-      x.beginPath(); x.arc(256, 256, 232, 0, Math.PI * 2); x.stroke();
-      return new THREE.CanvasTexture(cv);
-    }
-    function buildLens(text) {
+    var TOOLS = [
+      { l: 'Ps', bg: '#001e36', fg: '#31a8ff' },
+      { l: 'Ai', bg: '#330000', fg: '#ff9a00' },
+      { l: 'Ae', bg: '#00005b', fg: '#9999ff' },
+      { l: 'Pr', bg: '#00005b', fg: '#ea77ff' },
+      { l: 'Id', bg: '#49021f', fg: '#ff3366' },
+      { l: 'Lr', bg: '#001e36', fg: '#31a8ff' }
+    ];
+
+    function buildTile(spec) {
       var g = new THREE.Group();
-      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 1.5, 64, 1, true), metal);
-      body.rotation.x = Math.PI / 2; g.add(body);
-      var rear = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.62, 0.55, 48), new THREE.MeshStandardMaterial({ color: 0x8d8b86, metalness: 0.95, roughness: 0.35 }));
-      rear.rotation.x = Math.PI / 2; rear.position.z = -0.95; g.add(rear);
-      var cap = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), black);
-      cap.position.z = -1.23; cap.rotation.y = Math.PI; g.add(cap);
-      // front bezel
-      var bezel = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.035, 16, 96), new THREE.MeshStandardMaterial({ color: 0xc9a259, metalness: 1, roughness: 0.3 }));
-      bezel.position.z = 0.76; g.add(bezel);
-      var inner = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.02, 12, 96), black);
-      inner.position.z = 0.755; g.add(inner);
-      var glass = new THREE.Mesh(new THREE.CircleGeometry(0.745, 72), new THREE.MeshBasicMaterial({ map: glassTexture() }));
-      glass.position.z = 0.75; g.add(glass);
-      // engraved barrel band
-      var band = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.868, 0.868, 0.34, 64, 1, true),
-        new THREE.MeshStandardMaterial({ map: textTexture(text || 'AHMED ZIDAN · GRAPHIC & MOTION · CAIRO', 4096, 128, { bg: '#17150f', fg: '#cfc7b6', size: 62 }), metalness: 0.45, roughness: 0.6 })
-      );
-      band.rotation.x = Math.PI / 2; band.position.z = 0.28; g.add(band);
-      // focus ring ribs
-      var ribGroup = new THREE.Group();
-      for (var i = 0; i < 56; i++) {
-        var a = (i / 56) * Math.PI * 2;
-        var rib = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.3), new THREE.MeshStandardMaterial({ color: 0x1c1a17, metalness: 0.85, roughness: 0.45 }));
-        rib.position.set(Math.cos(a) * 0.885, Math.sin(a) * 0.885, -0.28);
-        rib.rotation.z = a;
-        ribGroup.add(rib);
-      }
-      g.add(ribGroup);
-      var gripRing = new THREE.Mesh(new THREE.CylinderGeometry(0.855, 0.855, 0.3, 64, 1, true), black);
-      gripRing.rotation.x = Math.PI / 2; gripRing.position.z = -0.28; g.add(gripRing);
-      var goldRing = new THREE.Mesh(new THREE.TorusGeometry(0.862, 0.016, 12, 96), gold);
-      goldRing.position.z = -0.06; g.add(goldRing);
+      var body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.11), shell);
+      g.add(body);
+      var face = new THREE.Mesh(new THREE.PlaneGeometry(0.97, 0.97), new THREE.MeshStandardMaterial({ map: tileTexture(spec.l, spec.bg, spec.fg), roughness: 0.45, metalness: 0.15 }));
+      face.position.z = 0.058; g.add(face);
+      var glow = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.22), new THREE.MeshBasicMaterial({ color: CY, transparent: true, opacity: 0.10 }));
+      glow.position.z = -0.08; g.add(glow);
+      var edge = new THREE.Mesh(new THREE.BoxGeometry(1.03, 1.03, 0.02), new THREE.MeshBasicMaterial({ color: CY_HI, transparent: true, opacity: 0.22 }));
+      edge.position.z = -0.05; g.add(edge);
       return g;
     }
 
-    /* --- film reel */
+    var cluster = new THREE.Group();
+    var tiles = TOOLS.map(function (spec, i) {
+      var t = buildTile(spec);
+      var a = (i / TOOLS.length) * Math.PI * 2;
+      t.position.set(Math.cos(a) * 1.55, Math.sin(a) * 1.55, Math.sin(a * 2) * 0.35);
+      t.userData.a = a;
+      cluster.add(t);
+      return t;
+    });
+    var core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: DEEP, emissive: CY, emissiveIntensity: 0.6, metalness: 0.9, roughness: 0.25, wireframe: true }));
+    cluster.add(core);
+    scene.add(cluster);
+
+    /* --- neon motion trail --------------------------------------------------- */
+    function trailTexture() {
+      var cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 32;
+      var x = cv.getContext('2d');
+      x.clearRect(0, 0, 512, 32);
+      var grd = x.createLinearGradient(0, 0, 512, 0);
+      grd.addColorStop(0, 'rgba(34,211,238,0)');
+      grd.addColorStop(0.35, 'rgba(165,243,252,0.95)');
+      grd.addColorStop(0.55, 'rgba(34,211,238,0.9)');
+      grd.addColorStop(1, 'rgba(34,211,238,0)');
+      x.fillStyle = grd; x.fillRect(0, 0, 512, 32);
+      var t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.repeat.set(3, 1);
+      return t;
+    }
+    var trailTex = trailTexture();
+    var curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-6.2, -1.9, -1.2),
+      new THREE.Vector3(-2.6, 0.7, -0.6),
+      new THREE.Vector3(0.4, -0.5, -0.9),
+      new THREE.Vector3(3.2, 1.2, -1.1),
+      new THREE.Vector3(6.4, -0.9, -1.4)
+    ]);
+    var trail = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 180, 0.022, 8, false),
+      new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    scene.add(trail);
+    var trail2 = trail.clone();
+    trail2.material = new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+    trail2.position.set(0, -0.9, -0.6);
+    trail2.scale.set(1.02, 1.02, 1.02);
+    scene.add(trail2);
+
+    /* --- film reel ----------------------------------------------------------- */
     function buildReel() {
       var g = new THREE.Group();
       function plate(z) {
         var p = new THREE.Group();
-        var disc = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.075, 16, 96), metal);
-        p.add(disc);
-        var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 32), gold);
+        p.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 16, 96), shell));
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 32), neon);
         hub.rotation.x = Math.PI / 2; p.add(hub);
         for (var i = 0; i < 6; i++) {
           var a = (i / 6) * Math.PI * 2;
-          var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.24, 0.05), metal);
+          var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.24, 0.05), shell);
           spoke.position.set(Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0);
           spoke.rotation.z = a - Math.PI / 2;
           p.add(spoke);
-          var hole = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.02, 8, 32), black);
+          var hole = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.018, 8, 32), neonSoft);
           hole.position.set(Math.cos(a + 0.52) * 1.12, Math.sin(a + 0.52) * 1.12, 0);
           p.add(hole);
         }
@@ -395,55 +410,55 @@
       g.add(plate(-0.12));
       g.add(plate(0.12));
       var film = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.22, 40, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.4, roughness: 0.7, side: THREE.DoubleSide }));
+        new THREE.MeshStandardMaterial({ color: 0x0b1a20, metalness: 0.4, roughness: 0.7, side: THREE.DoubleSide }));
       film.rotation.x = Math.PI / 2; g.add(film);
       return g;
     }
+    var reel = buildReel();
+    scene.add(reel);
 
-    /* --- clapperboard */
+    /* --- clapperboard -------------------------------------------------------- */
     function buildClapper(slate) {
       var g = new THREE.Group();
-      var board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.7, 0.09), black);
+      var board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.7, 0.09), shell);
       g.add(board);
       var cv = document.createElement('canvas');
       cv.width = 1024; cv.height = 700;
       var x = cv.getContext('2d');
-      x.fillStyle = '#14120f'; x.fillRect(0, 0, 1024, 700);
-      x.strokeStyle = 'rgba(237,232,224,.35)'; x.lineWidth = 4;
+      x.fillStyle = '#071318'; x.fillRect(0, 0, 1024, 700);
+      x.strokeStyle = 'rgba(230,241,245,.35)'; x.lineWidth = 4;
       x.strokeRect(28, 28, 968, 644);
-      x.fillStyle = '#fab62a';
+      x.fillStyle = '#22d3ee';
       x.font = '700 54px Arial, sans-serif';
       x.fillText((slate.prod || 'AHMED ZIDAN').toUpperCase(), 60, 120);
-      x.fillStyle = '#ede8e0';
       x.font = '500 40px "Courier New", monospace';
       var rows = [
         ['SCENE', slate.scene || '07'], ['TAKE', slate.take || '01'],
         ['DIRECTOR', slate.director || 'You + Me'], ['CAMERA', slate.camera || 'A-Cam']
       ];
       rows.forEach(function (r, i) {
-        x.fillStyle = '#8a847b';
+        x.fillStyle = '#7f96a0';
         x.fillText(r[0], 60, 220 + i * 92);
-        x.fillStyle = '#ede8e0';
+        x.fillStyle = '#e6f1f5';
         x.fillText(String(r[1]).toUpperCase(), 340, 220 + i * 92);
       });
-      x.fillStyle = '#8a847b';
+      x.fillStyle = '#7f96a0';
       x.font = '400 34px "Courier New", monospace';
       x.fillText(slate.foot || 'CAIRO · EGYPT', 60, 620);
       var tex = new THREE.CanvasTexture(cv);
       tex.anisotropy = 4;
       var face = new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.56), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0.1 }));
       face.position.z = 0.051; g.add(face);
-      // clap stick
       var stickPivot = new THREE.Group();
       stickPivot.position.set(0, 0.85, 0.06);
-      var stick = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 0.09), black);
+      var stick = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 0.09), shell);
       stick.position.y = 0.17;
       stickPivot.add(stick);
       var stripeCv = document.createElement('canvas');
       stripeCv.width = 1024; stripeCv.height = 140;
       var sx = stripeCv.getContext('2d');
-      sx.fillStyle = '#14120f'; sx.fillRect(0, 0, 1024, 140);
-      sx.fillStyle = '#ede8e0';
+      sx.fillStyle = '#071318'; sx.fillRect(0, 0, 1024, 140);
+      sx.fillStyle = '#22d3ee';
       for (var s = -140; s < 1024; s += 140) {
         sx.beginPath();
         sx.moveTo(s, 140); sx.lineTo(s + 70, 0); sx.lineTo(s + 140, 0); sx.lineTo(s + 70, 140);
@@ -458,37 +473,34 @@
       g.userData.stick = stickPivot;
       return g;
     }
-
-    var lens = buildLens($('.lv-hero') ? $('.lv-hero').getAttribute('data-lv-lens') : '');
-    var reel = buildReel();
     var ctaEl = $('.lv-cta');
     var slate = {};
     try { slate = JSON.parse(ctaEl.getAttribute('data-lv-slate') || '{}'); } catch (e) {}
     var clapper = buildClapper(slate);
-    scene.add(lens); scene.add(reel); scene.add(clapper);
+    scene.add(clapper);
 
-    /* keyframes: p (0..1 of the whole page), position, rotation, scale, opacity */
+    /* keyframes over the whole page (p = 0..1) */
     var K = {
-      lens: [
-        { p: 0.00, x: 1.42, y: -0.02, z: 0.0, rx: 0.16, ry: -0.82, rz: 0, s: 0.74, o: 1 },
-        { p: 0.06, x: 0.95, y: 0.10, z: -0.6, rx: 0.10, ry: -0.35, rz: 0.5, s: 0.72, o: 1 },
-        { p: 0.13, x: 0.00, y: 0.00, z: -2.6, rx: 0.00, ry: 0.00, rz: 3.6, s: 0.85, o: 0 },
-        { p: 0.70, x: -1.60, y: -0.70, z: -1.0, rx: 0.2, ry: 0.8, rz: 0, s: 0.85, o: 0 },
-        { p: 0.76, x: -1.35, y: -0.55, z: -1.0, rx: 0.2, ry: 0.8, rz: 0, s: 0.9, o: 1 },
-        { p: 0.85, x: 1.70, y: 0.30, z: -1.4, rx: 0.0, ry: -1.4, rz: 0.8, s: 0.72, o: 1 },
-        { p: 0.90, x: 1.70, y: 0.40, z: -1.4, rx: 0.0, ry: -1.4, rz: 0.8, s: 0.72, o: 0 }
+      tiles: [
+        { p: 0.00, x: 1.38, y: 0.02, z: 0.2, rx: 0.10, ry: -0.55, rz: 0.04, s: 0.47, o: 1 },
+        { p: 0.08, x: 1.20, y: 0.16, z: -0.6, rx: 0.04, ry: -0.20, rz: 0.30, s: 0.43, o: 1 },
+        { p: 0.16, x: 0.30, y: 0.10, z: -2.6, rx: 0.00, ry: 0.60, rz: 0.60, s: 0.40, o: 0 },
+        { p: 0.44, x: 1.35, y: 0.20, z: -0.8, rx: 0.05, ry: -0.35, rz: 0.20, s: 0.42, o: 1 },
+        { p: 0.60, x: 1.70, y: 0.95, z: -0.8, rx: 0.05, ry: 0.30, rz: 0.40, s: 0.42, o: 0 },
+        { p: 0.72, x: 2.05, y: 0.05, z: -0.9, rx: 0.06, ry: 0.35, rz: -0.10, s: 0.28, o: 1 },
+        { p: 0.88, x: 0.10, y: 1.70, z: -1.2, rx: 0.10, ry: 0.20, rz: 0.50, s: 0.44, o: 0 }
       ],
       reel: [
         { p: 0.13, x: 2.30, y: -0.90, z: 0.0, rx: 0.15, ry: -0.9, rz: 0, s: 0.50, o: 0 },
-        { p: 0.19, x: 0.95, y: -0.55, z: 0.0, rx: 0.15, ry: -0.45, rz: 0, s: 0.52, o: 1 },
+        { p: 0.20, x: 0.98, y: -0.55, z: 0.0, rx: 0.15, ry: -0.45, rz: 0, s: 0.52, o: 1 },
         { p: 0.42, x: 1.10, y: 0.28, z: -0.6, rx: 0.08, ry: -0.20, rz: 0.4, s: 0.44, o: 1 },
         { p: 0.60, x: 1.20, y: 0.90, z: -0.6, rx: 0.1, ry: 0.4, rz: 0.8, s: 0.44, o: 0 },
-        { p: 0.95, x: 0.90, y: 0.90, z: -0.6, rx: 0.1, ry: 0.4, rz: 0.8, s: 0.9, o: 0 }
+        { p: 0.95, x: 1.20, y: 0.90, z: -0.6, rx: 0.1, ry: 0.4, rz: 0.8, s: 0.44, o: 0 }
       ],
       clapper: [
         { p: 0.84, x: 1.80, y: -0.95, z: 0.0, rx: 0.10, ry: -0.55, rz: -0.05, s: 0.60, o: 0 },
-        { p: 0.93, x: 0.62, y: 0.05, z: -0.4, rx: 0.12, ry: -0.42, rz: -0.06, s: 0.62, o: 1 },
-        { p: 1.00, x: 0.55, y: 0.10, z: -0.5, rx: 0.10, ry: -0.30, rz: -0.04, s: 0.60, o: 1 }
+        { p: 0.93, x: 1.05, y: -0.35, z: -0.4, rx: 0.12, ry: -0.42, rz: -0.06, s: 0.50, o: 1 },
+        { p: 1.00, x: 1.00, y: -0.30, z: -0.5, rx: 0.10, ry: -0.30, rz: -0.04, s: 0.48, o: 1 }
       ]
     };
 
@@ -511,7 +523,6 @@
       obj.rotation.set(st.rx, st.ry + (extraRot || 0), st.rz);
       obj.scale.setScalar(st.s);
       obj.visible = st.o > 0.01;
-      obj.traverse(function (o) { if (o.material && o.material.opacity !== undefined && o.material.transparent) o.material.opacity = st.o * 0.95; });
     }
 
     var prog = 0, target = 0;
@@ -523,7 +534,7 @@
     function resize() {
       camera.aspect = innerWidth / innerHeight;
       var tall = innerWidth / innerHeight < 0.9;
-      camera.fov = tall ? 52 : 38;
+      camera.fov = tall ? 54 : 38;
       camera.updateProjectionMatrix();
       renderer.setSize(innerWidth, innerHeight, false);
     }
@@ -536,23 +547,50 @@
       var t = (now - t0) / 1000;
       target = scrollProgress();
       prog = mix(prog, target, 0.08);
-      var lensSt = sample(K.lens, prog);
+
+      var tileSt = sample(K.tiles, prog);
       var reelSt = sample(K.reel, prog);
       var clapSt = sample(K.clapper, prog);
-      apply(lens, lensSt, Math.sin(t * 0.35) * 0.08);
+      if (innerWidth < 900) {
+        tileSt = Object.assign({}, tileSt, { x: 0.62, y: -1.62, s: tileSt.s * 0.42 });
+        reelSt = Object.assign({}, reelSt, { x: 2.05, y: 0.30, s: reelSt.s * 0.55 });
+        clapSt = Object.assign({}, clapSt, { x: 0.72, y: 0.45, s: clapSt.s * 0.66 });
+      }
+      apply(cluster, tileSt, 0);
       apply(reel, reelSt, 0);
-      reel.rotation.z = t * 0.6;
+      reel.rotation.z = t * 0.55;
       apply(clapper, clapSt, 0);
-      /* only the section that owns an object shows it */
+      if (clapper.userData.stick) clapper.userData.stick.rotation.x = -0.42 + Math.sin(t * 0.8) * 0.05;
+
+      /* tiles orbit and face the camera, and lean with the scroll */
+      cluster.rotation.y = Math.sin(t * 0.25) * 0.18 + prog * 1.1;
+      cluster.rotation.x = Math.sin(t * 0.18) * 0.06;
+      tiles.forEach(function (tile, i) {
+        var a = tile.userData.a + t * 0.28;
+        var r = 1.55 + Math.sin(t * 0.6 + i) * 0.06;
+        tile.position.set(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a * 2 + t * 0.4) * 0.35);
+        tile.rotation.y = Math.sin(t * 0.4 + i) * 0.22;
+        tile.rotation.x = Math.sin(t * 0.5 + i) * 0.10;
+      });
+      core.rotation.y = t * 0.4; core.rotation.x = t * 0.22;
+
+      /* neon trail flows with the scroll */
+      trailTex.offset.x = (t * 0.35 + prog * 2.2) % 1;
+      trail.rotation.z = Math.sin(prog * 3.14) * 0.05;
+      trail2.position.y = -0.9 + Math.sin(t * 0.4) * 0.05;
+      trail.material.opacity = 0.55 + Math.sin(t * 1.2) * 0.1;
+
       var secs = $$('[data-lv]');
       var mid = innerHeight * 0.5, active = secs[0];
       secs.forEach(function (s) { if (s.getBoundingClientRect().top <= mid) active = s; });
       var name = active ? active.getAttribute('data-lv') : 'hero';
-      lens.visible = (name === 'hero' || name === 'partners') && lensSt.o > 0.01;
-      reel.visible = (name === 'about' || name === 'services') && reelSt.o > 0.01;
+      var wide = innerWidth >= 900;
+      cluster.visible = (wide ? (name === 'hero' || name === 'services' || name === 'partners') : (name === 'hero')) && tileSt.o > 0.01;
+      reel.visible = wide && (name === 'about' || name === 'services') && reelSt.o > 0.01;
       clapper.visible = (name === 'cta');
-      if (clapper.userData.stick) clapper.userData.stick.rotation.x = -0.42 + Math.sin(t * 0.8) * 0.05;
-      lens.position.y += Math.sin(t * 0.6) * 0.02;
+      var trailOn = wide || name === 'hero';
+      trail.visible = trailOn; trail2.visible = trailOn;
+
       renderer.render(scene, camera);
     }
     requestAnimationFrame(loop);
