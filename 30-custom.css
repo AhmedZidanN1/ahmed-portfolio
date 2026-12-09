@@ -1,0 +1,66 @@
+/* Ahmed Zidan — additions on top of the La Vitesse layout system */
+
+/* text logo */
+.lv-logo__word{letter-spacing:.01em}
+
+/* tool chips in the first marquee (the layout expects image tiles) */
+.lv-m1--logos .lv-marquee__t>span .lv-tool{font-size:calc(var(--u)*1.35);line-height:1}
+.lv-tool{
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--lv-mono);font-size:calc(var(--u)*1.35);letter-spacing:.06em;
+  color:var(--lv-bone);border:1px solid rgba(237,232,224,.22);
+  border-radius:calc(var(--u)*0.5);padding:calc(var(--u)*1) calc(var(--u)*1.8);
+  height:calc(var(--u)*4.4);white-space:nowrap;
+  background:linear-gradient(180deg,rgba(237,232,224,.06),rgba(237,232,224,0));
+}
+
+/* hero + cta character reveal */
+.lv-char{display:inline-block;will-change:transform}
+.lv-line{display:block;overflow:hidden;padding-block:.02em}
+
+/* cursor label */
+.lv-cursor.is-on{opacity:1}
+
+/* loader bits driven from JS */
+.lv-leader__num{font-variant-numeric:tabular-nums}
+
+/* reduced motion / no-js: keep every section readable */
+.lv-static .lv-hero__title .lv-char,
+.lv-static .lv-cta__title .lv-char{transform:none!important}
+.lv-static #lv-gl{display:none}
+.lv-static .lv-card{position:relative;left:auto;top:auto;transform:none!important;width:auto;height:auto;margin:0 0 calc(var(--u)*2)}
+.lv-static .lv-ring{position:relative;left:auto;top:auto;width:auto;height:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.4)}
+.lv-static .lv-ring-wrap{position:relative;height:auto;padding:0 var(--lv-side)}
+
+@media (max-width:900px){
+  .lv-tool{font-size:3.4vw;height:11vw;padding:2.4vw 4.6vw;border-radius:2vw}
+  .lv-m1--logos .lv-marquee__t>span .lv-tool{font-size:3.4vw}
+  .lv-static .lv-ring{grid-template-columns:1fr 1fr}
+}
+
+/* showreel: the frame is a window in the middle of the two big words */
+.lv-reel__frame{
+  inset:auto;left:50%;top:50%;width:var(--fw);height:calc(var(--fw)*0.5625);
+  transform:translate(-50%,-50%);background:#050404;
+  box-shadow:0 0 0 1px rgba(237,232,224,.10), 0 calc(var(--u)*3) calc(var(--u)*7) rgba(0,0,0,.65);
+}
+.lv-reel__ui{padding:calc(var(--u)*2.4) calc(var(--u)*2) calc(var(--u)*2)}
+.lv-reel__title{inset-inline-start:calc(var(--u)*2);bottom:calc(var(--u)*4.6);font-size:calc(var(--u)*3.1)}
+.lv-reel__play{right:calc(var(--u)*2);bottom:calc(var(--u)*4.8);font-size:calc(var(--u)*0.62);padding:calc(var(--u)*0.7) calc(var(--u)*1.1)}
+.lv-reel__bottom{left:calc(var(--u)*2);right:calc(var(--u)*2);bottom:calc(var(--u)*1.8);font-size:calc(var(--u)*0.58)}
+.lv-reel__top{font-size:calc(var(--u)*0.58)}
+@media (max-width:900px){
+  .lv-reel__frame{width:var(--fw);height:calc(var(--fw)*0.66)}
+  .lv-reel__ui{padding:4vw 4vw 3vw}
+  .lv-reel__title{inset-inline-start:4vw;bottom:9vw;font-size:6.4vw}
+  .lv-reel__play{right:4vw;bottom:9vw;font-size:2.6vw;padding:2.4vw 3.6vw}
+  .lv-reel__bottom{left:4vw;right:4vw;bottom:3.4vw;font-size:2.4vw}
+  .lv-reel__top{font-size:2.4vw}
+}
+.lv-reel__frame{border-radius:0}
+.lv-card{transition:opacity .45s ease}
+@media (max-width:900px){
+  .lv-card.is-away{opacity:0;pointer-events:none}
+}
+
+@media (max-width:900px){.lv-card.is-away{opacity:0;visibility:hidden}}
