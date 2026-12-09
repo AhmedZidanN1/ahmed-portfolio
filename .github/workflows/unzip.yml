@@ -1,31 +1,39 @@
-name: extract-site
+name: place-site-files
 on:
-  push:
-    paths:
-      - '*.zip'
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
-  extract:
+  place:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Extract archive into repository root
+      - name: Move numbered uploads into their folders
         run: |
           set -e
-          ls -la
-          for z in *.zip; do
-            [ -e "$z" ] || continue
-            echo "extracting $z"
-            unzip -o "$z" -d .
+          shopt -s nullglob
+          mkdir -p assets/css assets/js assets/vendor assets/fonts assets/img
+          for f in [0-9]*-*; do
+            [ -f "$f" ] || continue
+            base="${f#*-}"
+            case "$base" in
+              index.html) dest="index.html" ;;
+              custom.css|lavitesse.css) dest="assets/css/$base" ;;
+              app.js) dest="assets/js/$base" ;;
+              gsap.min.js|ScrollTrigger.min.js|lenis.min.js|three.min.js) dest="assets/vendor/$base" ;;
+              *.woff2) dest="assets/fonts/$base" ;;
+              *.webp|*.jpg) dest="assets/img/$base" ;;
+              *) echo "skip $f"; continue ;;
+            esac
+            echo "$f -> $dest"
+            mv "$f" "$dest"
           done
-          rm -f *.zip
-          rm -f [0-9]*-index.html
           rm -f .github/workflows/unzip.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract site files from archive" || echo "nothing to commit"
+          git commit -m "Place site files in the repository layout" || echo "nothing to commit"
           git push
