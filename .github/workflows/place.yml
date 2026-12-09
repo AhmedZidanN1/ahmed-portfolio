@@ -1,6 +1,8 @@
 name: place-site-files
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   place:
