@@ -638,8 +638,8 @@
         spin.push(d); reelScene.add(d);
       }
       var curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-3.05, 0.72, -0.2), new THREE.Vector3(-2.35, 1.15, -0.5),
-        new THREE.Vector3(-2.95, 1.62, -0.3), new THREE.Vector3(-2.05, 1.78, -0.6)
+        new THREE.Vector3(-3.05, 0.50, -0.2), new THREE.Vector3(-2.45, 0.82, -0.5),
+        new THREE.Vector3(-2.95, 1.08, -0.3), new THREE.Vector3(-2.15, 1.24, -0.6)
       ]);
       reelScene.add(new THREE.Mesh(
         new THREE.TubeGeometry(curve, 70, 0.012, 8, false),
@@ -741,6 +741,13 @@
       var reelSt = sample(K.reel, prog);
       var clapSt = sample(K.clapper, prog);
       apply(toolsA, lensSt, Math.sin(t * 0.35) * 0.08);
+      /* keep the hero tool cluster clear of the headline at every width */
+      var vw = innerWidth;
+      var tScale = vw < 1150 ? 0.70 : (vw < 1300 ? 0.90 : 1);
+      var tPush = vw < 1150 ? 0.10 : (vw < 1300 ? 0.40 : 0.36);
+      toolsA.scale.multiplyScalar(tScale);
+      toolsA.position.x += tPush;
+      toolsA.position.y += 0.14;
       apply(toolsB, reelSt, 0);
       apply(toolsC, clapSt, 0);
       /* only the section that owns an object shows it */
@@ -812,7 +819,7 @@
       renderer.render(scene, camera);
     }
     requestAnimationFrame(loop);
-    scene3d = { scene: scene, camera: camera, renderer: renderer };
+    window.scene3d = scene3d = { scene: scene, camera: camera, renderer: renderer, tools: { A: toolsA, B: toolsB, C: toolsC } };
   })();
 
   /* ---------------------------------------------------------------- hero timecode */
