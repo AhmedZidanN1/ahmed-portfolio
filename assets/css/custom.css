@@ -146,3 +146,8 @@
 @keyframes az-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.az-mark .az-ring{animation:none}}
 @media (max-width:900px){.az-mark{width:6.4vw;height:6.4vw;margin-inline-end:2.4vw}}
+
+/* every word rides the scroll: masked, staggered, reversible */
+.lv-w{display:inline-block;overflow:hidden;vertical-align:top;line-height:inherit}
+.lv-w>i{display:inline-block;font-style:inherit;transform:translate3d(0,var(--y,108%),0);opacity:var(--o,0);will-change:transform,opacity}
+.lv-static .lv-w>i{transform:none;opacity:1}

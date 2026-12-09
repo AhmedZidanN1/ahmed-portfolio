@@ -1109,26 +1109,110 @@
   /* ---------------------------------------------------------------- counters + player + scenes */
   (function counters() {
     var stats = $('.lv-stats');
-    if (!stats || !hasGSAP) return;
-    var els = $$('[data-count]', stats);
-    ScrollTrigger.create({
-      trigger: stats, start: 'top 85%', once: true,
-      onEnter: function () {
-        els.forEach(function (el) {
-          var end = parseInt(el.dataset.count, 10) || 0;
-          var pad = parseInt(el.dataset.pad, 10) || 0;
-          var o = { v: 0 };
-          gsap.to(o, {
-            v: end, duration: 1.6, ease: 'power2.out',
-            onUpdate: function () {
-              var s = String(Math.round(o.v));
-              while (s.length < pad) s = '0' + s;
-              el.textContent = s;
-            }
-          });
-        });
-      }
+    if (!stats) return;
+    var els = $$('[data-count]', stats).map(function (el) {
+      return { el: el, end: parseInt(el.dataset.count, 10) || 0, pad: parseInt(el.dataset.pad, 10) || 0, cur: -1 };
     });
+    if (!els.length) return;
+    var sc = document.scrollingElement || document.documentElement;
+    var statsTop = 0, statsH = 1;
+    function measure() {
+      var top = 0, n = stats;
+      while (n) { top += n.offsetTop; n = n.offsetParent; }
+      statsTop = top; statsH = stats.offsetHeight || 1;
+    }
+    measure();
+    addEventListener('resize', measure);
+    (function tick() {
+      requestAnimationFrame(tick);
+      if (document.hidden) return;
+      var st = window.pageYOffset || sc.scrollTop || 0;
+      /* 0 while the block is still below the fold, 1 once it has climbed into the upper third;
+         the same number runs backwards when the page scrolls back up */
+      var raw = (st + innerHeight * 0.90 - statsTop) / (innerHeight * 0.62);
+      var p = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
+      p = p * p * (3 - 2 * p);
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i];
+        var v = Math.round(e.end * p);
+        if (v === e.cur) continue;
+        e.cur = v;
+        var s = String(v);
+        while (s.length < e.pad) s = '0' + s;
+        e.el.textContent = s;
+      }
+    })();
+  })();
+
+  /* ---------------------------------------------------------------- every word rides the scroll */
+  (function scrollWords() {
+    if (reduced || !document.createTreeWalker) return;
+    var sc = document.scrollingElement || document.documentElement;
+    function splitWords(el) {
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      var nodes = [], n;
+      while ((n = walker.nextNode())) if (n.nodeValue && n.nodeValue.trim()) nodes.push(n);
+      var out = [];
+      nodes.forEach(function (node) {
+        var parts = node.nodeValue.split(/(\s+)/);
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          var w = document.createElement('span'); w.className = 'lv-w';
+          var i2 = document.createElement('i'); i2.textContent = part;
+          w.appendChild(i2); frag.appendChild(w); out.push(i2);
+        });
+        node.parentNode.replaceChild(frag, node);
+      });
+      return out;
+    }
+    var blocks = [];
+    $$('[data-lv]').forEach(function (sec) {
+      /* the hero and the closing slate carry their own intro animation */
+      if (sec.getAttribute('data-lv') === 'hero' || sec.getAttribute('data-lv') === 'cta') return;
+      $$('h2,h3,h4,p', sec).forEach(function (el) {
+        if (el.closest('.lv-hero__title') || el.closest('.lv-cta__title')) return;
+        if (el.closest('.lv-player') || el.closest('.lv-nav')) return;
+        if (el.closest('.lv-strip')) return;
+        var words = splitWords(el);
+        if (words.length) blocks.push({ el: el, words: words, top: 0, h: 1, last: -1 });
+      });
+    });
+    if (!blocks.length) return;
+    function measure() {
+      blocks.forEach(function (b) {
+        var top = 0, n = b.el;
+        while (n) { top += n.offsetTop; n = n.offsetParent; }
+        b.top = top; b.h = b.el.offsetHeight || 1;
+      });
+    }
+    measure();
+    addEventListener('resize', measure);
+    setTimeout(measure, 1200);
+    (function tick() {
+      requestAnimationFrame(tick);
+      if (document.hidden) return;
+      var st = window.pageYOffset || sc.scrollTop || 0, vh = innerHeight;
+      for (var i = 0; i < blocks.length; i++) {
+        var b = blocks[i];
+        var p = (st + vh - b.top) / (vh * 0.78);
+        if (p <= -0.15 || p >= 1.35) continue;
+        p = p < 0 ? 0 : (p > 1 ? 1 : p);
+        var q = Math.round(p * 40) / 40;
+        if (q === b.last) continue;
+        b.last = q;
+        var step = 0.55 / Math.max(1, b.words.length);
+        for (var k = 0; k < b.words.length; k++) {
+          var t = (q - k * step) / 0.45;
+          t = t < 0 ? 0 : (t > 1 ? 1 : t);
+          t = t * t * (3 - 2 * t);
+          var s2 = b.words[k].style;
+          s2.setProperty('--y', ((1 - t) * 108).toFixed(1) + '%');
+          s2.setProperty('--o', t.toFixed(2));
+        }
+      }
+    })();
   })();
 
   (function playerBar() {
