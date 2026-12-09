@@ -55,7 +55,10 @@
 }
 
 /* showreel: the frame is a window in the middle of the two big words */
-.lv-reel{--fh:min(74svh,calc(var(--u)*54));--fw:calc(var(--fh)*0.5625)}
+.lv-reel{--fw:min(21vw,37svh);--fh:calc(var(--fw)*1.7778)}
+.lv-reel__word{font-size:7.5vw}
+.lv-reel__word--l{right:calc(50% + var(--fw) / 2 + 3vw)}
+.lv-reel__word--r{left:calc(50% + var(--fw) / 2 + 3vw)}
 .lv-reel__frame{
   inset:auto;left:50%;top:50%;width:var(--fw);height:var(--fh);
   transform:translate(-50%,-50%);background:#050404;
@@ -68,10 +71,11 @@
 .lv-reel__top{font-size:calc(var(--u)*0.58)}
 @media (max-width:900px){
   .lv-reel{--fw:52vw;--fh:92.4vw}
+  .lv-reel__word{font-size:12.5vw}
   .lv-reel__frame{width:var(--fw);height:var(--fh)}
   /* the two words sit above and below the vertical frame, never on it */
-  .lv-reel__word--l{bottom:calc(50% + var(--fh) / 2 + 2.5vw)}
-  .lv-reel__word--r{top:calc(50% + var(--fh) / 2 + 2.5vw)}
+  .lv-reel__word--l{left:0;right:0;bottom:calc(50% + var(--fh) / 2 + 2.5vw)}
+  .lv-reel__word--r{left:0;right:0;top:calc(50% + var(--fh) / 2 + 2.5vw)}
   .lv-reel__ui{padding:4vw 4vw 3vw}
   .lv-reel__title{inset-inline-start:4vw;bottom:9vw;font-size:6.4vw}
   .lv-reel__play{right:4vw;bottom:9vw;font-size:2.6vw;padding:2.4vw 3.6vw}

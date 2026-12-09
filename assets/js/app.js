@@ -765,8 +765,9 @@
           d.rotation.y = t * d.userData.spin * 0.45;
           if (!wide) {
             /* phones: the furniture would sit off-screen, so the keyframes gather above and below the reel */
-            var up = i < 4;
-            d.position.set(up ? (-0.52 + i * 0.34) : (-0.44 + (i - 4) * 0.36), up ? (1.28 + (i % 2) * 0.22) : (-1.22 - (i % 2) * 0.2), -0.4);
+            /* beside the vertical frame, never over the two words */
+            var leftSide = i < 3;
+            d.position.set(leftSide ? -0.62 : 0.62, leftSide ? (0.52 - i * 0.52) : (0.60 - (i - 3) * 0.40), -0.4);
           }
         });
         reelScene.children.forEach(function (o) {
