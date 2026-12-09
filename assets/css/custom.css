@@ -64,3 +64,135 @@
 }
 
 @media (max-width:900px){.lv-card.is-away{opacity:0;visibility:hidden}}
+
+/* ---------- cyan / neon identity pass ---------- */
+.lv-hero{
+  background:
+    radial-gradient(calc(var(--u)*58) calc(var(--u)*50) at 74% 50%, rgba(34,211,238,.20), transparent 62%),
+    radial-gradient(calc(var(--u)*34) calc(var(--u)*30) at 90% 16%, rgba(56,189,248,.14), transparent 70%),
+    radial-gradient(calc(var(--u)*40) calc(var(--u)*34) at 8% 88%, rgba(14,116,144,.22), transparent 70%);
+}
+.lv-leader__num{color:#a5f3fc;text-shadow:0 0 calc(var(--u)*2.4) rgba(34,211,238,.55)}
+.lv-leader__rings{stroke:rgba(165,243,252,.45)}
+.lv-leader__sweep{box-shadow:0 0 calc(var(--u)*4) rgba(34,211,238,.35) inset}
+.lv-btn--solid{background:linear-gradient(120deg,#22d3ee,#38bdf8);color:#031014!important;box-shadow:0 0 calc(var(--u)*2.2) rgba(34,211,238,.35)}
+.lv-btn--solid:hover{background:linear-gradient(120deg,#a5f3fc,#67e8f9)}
+.lv-btn--ghost{border-color:rgba(34,211,238,.55);color:#dff8ff}
+.lv-btn--ghost:hover{border-color:#67e8f9;box-shadow:0 0 calc(var(--u)*1.6) rgba(34,211,238,.28)}
+.lv-h2 em,.lv-services__count b{color:#67e8f9}
+.lv-rec{box-shadow:0 0 calc(var(--u)*1.3) rgba(34,211,238,.95)}
+.lv-frame.is-hot{background:radial-gradient(calc(var(--u)*30) calc(var(--u)*22) at 80% 10%,rgba(165,243,252,.75),transparent 55%),linear-gradient(160deg,#22d3ee,#0e7490)}
+.lv-frame.is-hot .lv-frame__body h3,.lv-frame.is-hot .lv-frame__body p{color:#04141a}
+.lv-frame{border:1px solid rgba(34,211,238,.12)}
+.lv-work{background:radial-gradient(calc(var(--u)*52) calc(var(--u)*32) at 50% 56%,rgba(34,211,238,.13),transparent 70%)}
+.lv-cta{background:radial-gradient(calc(var(--u)*52) calc(var(--u)*38) at 74% 40%,rgba(34,211,238,.18),transparent 65%)}
+.lv-cta__title .lv-serif{color:#a5f3fc}
+.lv-hero__title .lv-serif{color:#67e8f9;text-shadow:0 0 calc(var(--u)*2.6) rgba(34,211,238,.35)}
+.lv-reel__frame{box-shadow:0 0 0 1px rgba(34,211,238,.25),0 0 calc(var(--u)*4) rgba(34,211,238,.18),0 calc(var(--u)*3) calc(var(--u)*7) rgba(0,0,0,.65)}
+.lv-reel__play{border-color:rgba(34,211,238,.6)}
+.lv-reel__scrub i{background:#22d3ee}
+.lv-tool{border-color:rgba(34,211,238,.28);background:linear-gradient(180deg,rgba(34,211,238,.10),rgba(34,211,238,0));color:#dff8ff}
+.lv-card__f,.lv-card__b{box-shadow:0 calc(var(--u)*2) calc(var(--u)*4) rgba(0,0,0,.5),0 0 calc(var(--u)*2) rgba(34,211,238,.14)}
+.lv-card__b{background:radial-gradient(calc(var(--u)*18) calc(var(--u)*18) at 50% 40%,rgba(34,211,238,.25),transparent 70%),#081418;border-color:rgba(34,211,238,.22)}
+.lv-cursor{background:#22d3ee;mix-blend-mode:normal}
+.lv-player__bar i{background:#67e8f9}
+.lv-stat b{color:#dff8ff}
+.lv-foot{border-top:1px solid rgba(34,211,238,.12)}
+
+/* ---------------------------------------------------------------- mobile structure fixes */
+@media (max-width:900px){
+  /* SERVICES: horizontal snap scroller instead of the desktop film-strip */
+  .lv-services{display:block;height:auto;min-height:0;overflow:visible;padding:26vw 0 16vw}
+  .lv-services__head{position:static;padding:0 6vw;flex-direction:column;align-items:flex-start;gap:3vw}
+  .lv-strip{position:relative;top:auto;left:auto;right:auto;height:auto;margin-top:8vw}
+  .lv-strip__track{position:relative;inset:auto;display:flex;flex-direction:row;gap:4vw;padding:0 6vw;
+    overflow-x:auto;overflow-y:hidden;transform:none!important;scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .lv-strip__track::-webkit-scrollbar{display:none}
+  .lv-frame{flex:0 0 78vw;width:78vw;height:auto;min-height:98vw;padding:6vw;border-radius:2vw;scroll-snap-align:start}
+  .lv-frame__top{font-size:2.6vw}
+  .lv-frame__n{font-size:14vw}
+  .lv-frame__ico{width:9vw;height:9vw;top:20vw;left:6vw}
+  .lv-frame__body h3{font-size:8.4vw;line-height:1}
+  .lv-frame__body p{width:auto;font-size:3.6vw;line-height:1.5;margin-top:3vw}
+
+  /* WORK: flat stacked cards instead of the 3D ring (ring radius is unusable at 390) */
+  .lv-work{height:auto;min-height:0;overflow:visible;padding:26vw 0 18vw}
+  .lv-work__bg{position:relative;inset:auto;font-size:21vw;transform:none;margin-bottom:6vw}
+  .lv-work__label{position:static;padding:0 6vw}
+  .lv-ring-wrap{position:relative;left:auto;right:auto;top:auto;height:auto;perspective:none;padding:8vw 6vw 0}
+  .lv-ring{position:relative;left:auto;top:auto;width:auto;height:auto;transform:none!important;transform-style:flat;
+    display:grid;grid-template-columns:1fr;gap:6vw}
+  .lv-card{position:relative;left:auto;top:auto;width:auto;height:auto;margin:0;transform:none!important;
+    transform-style:flat;opacity:1!important;visibility:visible!important;aspect-ratio:4/5;border-radius:2vw;overflow:hidden}
+  .lv-card__f{position:relative;inset:auto;transform:none!important;backface-visibility:visible;height:100%;border-radius:2vw}
+  .lv-card__b,.lv-card__shade{display:none}
+  .lv-card figcaption{left:5vw;right:5vw;bottom:5vw;gap:1.4vw}
+  .lv-card figcaption span{font-size:2.6vw}
+  .lv-card figcaption b{font-size:6.6vw}
+  .lv-work__info{position:static;margin:10vw 6vw 0;padding-top:4vw;flex-direction:column;align-items:flex-start;gap:2vw}
+  .lv-work__idx{font-size:11vw}
+  .lv-work__text h3{font-size:7vw}
+  .lv-work__text p{font-size:3.6vw;max-width:none;margin-top:2vw}
+}
+
+@media (max-width:900px){
+  /* fixed header gets a solid backdrop so scrolling text never reads as overlapping the logo */
+  .lv-nav{background:rgba(5,8,11,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(34,211,238,.14)}
+  .lv-nav__links,.lv-nav__right .lv-lang,.lv-nav__right .lv-btn{display:none}
+
+  /* safe area under the header for every section */
+  section[data-lv],#hero{scroll-margin-top:22vw}
+
+  /* SERVICES: vertical list, nothing off-screen, no clipped words */
+  .lv-strip__track{flex-direction:column;overflow:visible;gap:5vw;padding:0 6vw;transform:none!important;
+    scroll-snap-type:none}
+  .lv-frame{flex:0 0 auto;width:100%;min-height:0;height:auto;padding:7vw;border-radius:3vw}
+  .lv-frame__top{font-size:2.8vw}
+  .lv-frame__n{font-size:13vw}
+  .lv-frame__ico{position:relative;left:auto;top:auto;width:9vw;height:9vw;margin:4vw 0 6vw}
+  .lv-frame__body h3{font-size:8vw}
+  .lv-frame__body p{width:auto;font-size:3.7vw;line-height:1.55;margin-top:3vw}
+
+  /* PARTNERS: chips wrap into rows, giant marquee word removed on mobile */
+  .lv-partners{height:auto;min-height:0;overflow:visible;padding:26vw 0 22vw;gap:0}
+  .lv-m2{display:none!important}
+  .lv-m1--logos .lv-marquee__t{display:block;width:100%;white-space:normal;animation:none!important;transform:none!important}
+  .lv-m1--logos .lv-marquee__t>span{display:flex;flex-wrap:wrap;justify-content:center;gap:3vw 2.4vw;padding:0 5vw;font-size:0;line-height:0}
+  .lv-m1--logos .lv-marquee__t>span+span{display:none}
+  .lv-tool{font-size:3.4vw!important;line-height:1.1;height:auto!important;padding:2.8vw 4vw!important;border-radius:100px}
+  .lv-stats{margin-top:12vw;gap:8vw 5vw}
+
+  /* ABOUT: inline pills stay inside the line; no 3D object over the copy */
+  .lv-about__text{font-size:8.4vw;line-height:1.18}
+  .lv-pill{width:7vw;height:2.6vw;vertical-align:middle;margin-inline-end:.3em}
+}
+
+@media (max-width:900px){
+  /* tool chips: two columns so no two labels ever read as one string */
+  .lv-m1--logos .lv-marquee__t>span{display:grid!important;grid-template-columns:1fr 1fr;gap:3vw 2.4vw;padding:0 6vw;
+    justify-items:stretch;font-size:0;line-height:0}
+  .lv-tool{font-size:3.2vw!important;text-align:center;justify-content:center;padding:3vw 2vw!important}
+  /* the per-project info panel duplicates the captions on the stacked mobile cards */
+  .lv-work__info{display:none!important}
+}
+@media (max-width:900px){.lv-m1--logos .lv-marquee__t>span+span{display:none!important}}
+
+@media (max-width:900px){
+  footer{padding-bottom:18vw!important}
+  .lv-foot__bottom{flex-direction:column;align-items:flex-start;gap:3vw;font-size:3.2vw}
+  .lv-foot__bottom span,.lv-foot__bottom a{font-size:3.2vw}
+}
+
+/* the off-canvas menu must never widen the mobile layout viewport (it made phones zoom out) */
+@media (max-width:900px){
+  html,body{overflow-x:clip;max-width:100%}
+  .lv-menu{contain:layout paint}
+}
+
+/* desktop menu: 12u x4 lines overflowed 900px-tall screens and clipped "ABOUT" */
+@media (min-width:901px){
+  .lv-menu li a{font-size:calc(var(--u)*8.6)}
+  .lv-menu__foot{margin-top:calc(var(--u)*6)}
+}
