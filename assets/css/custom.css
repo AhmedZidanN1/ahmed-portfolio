@@ -9,10 +9,26 @@
   display:inline-flex;align-items:center;justify-content:center;
   font-family:var(--lv-mono);font-size:calc(var(--u)*1.35);letter-spacing:.06em;
   color:var(--lv-bone);border:1px solid rgba(237,232,224,.22);
-  border-radius:calc(var(--u)*0.5);padding:calc(var(--u)*1) calc(var(--u)*1.8);
-  height:calc(var(--u)*4.4);white-space:nowrap;
+  border-radius:calc(var(--u)*0.5);padding:calc(var(--u)*1) calc(var(--u)*2);
+  /* the label sets the width: the old fixed 11u tile let long names spill outside the box */
+  width:auto;height:auto;min-height:calc(var(--u)*4.4);white-space:nowrap;
+  position:relative;overflow:hidden;
   background:linear-gradient(180deg,rgba(237,232,224,.06),rgba(237,232,224,0));
 }
+
+/* a lit stroke that keeps travelling around every rectangle */
+@property --lv-glow{syntax:'<angle>';inherits:false;initial-value:0deg}
+.lv-tool::before,.lv-frame::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--lv-glow),rgba(34,211,238,0) 0deg,rgba(34,211,238,0) 205deg,rgba(34,211,238,.9) 305deg,#a5f3fc 350deg,rgba(34,211,238,0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:lv-glowspin 3.6s linear infinite;
+  filter:drop-shadow(0 0 3px rgba(34,211,238,.55));
+}
+.lv-frame::before{animation-duration:5.2s}
+@keyframes lv-glowspin{to{--lv-glow:360deg}}
+@media (prefers-reduced-motion:reduce){.lv-tool::before,.lv-frame::before{animation:none}}
 
 /* hero + cta character reveal */
 .lv-char{display:inline-block;will-change:transform}
@@ -33,14 +49,15 @@
 .lv-static .lv-ring-wrap{position:relative;height:auto;padding:0 var(--lv-side)}
 
 @media (max-width:900px){
-  .lv-tool{font-size:3.4vw;height:11vw;padding:2.4vw 4.6vw;border-radius:2vw}
+  .lv-tool{font-size:3.4vw;width:auto;height:auto;min-height:11vw;padding:2.6vw 5vw;border-radius:2vw}
   .lv-m1--logos .lv-marquee__t>span .lv-tool{font-size:3.4vw}
   .lv-static .lv-ring{grid-template-columns:1fr 1fr}
 }
 
 /* showreel: the frame is a window in the middle of the two big words */
+.lv-reel{--fh:min(74svh,calc(var(--u)*54));--fw:calc(var(--fh)*0.5625)}
 .lv-reel__frame{
-  inset:auto;left:50%;top:50%;width:var(--fw);height:calc(var(--fw)*0.5625);
+  inset:auto;left:50%;top:50%;width:var(--fw);height:var(--fh);
   transform:translate(-50%,-50%);background:#050404;
   box-shadow:0 0 0 1px rgba(237,232,224,.10), 0 calc(var(--u)*3) calc(var(--u)*7) rgba(0,0,0,.65);
 }
@@ -50,7 +67,11 @@
 .lv-reel__bottom{left:calc(var(--u)*2);right:calc(var(--u)*2);bottom:calc(var(--u)*1.8);font-size:calc(var(--u)*0.58)}
 .lv-reel__top{font-size:calc(var(--u)*0.58)}
 @media (max-width:900px){
-  .lv-reel__frame{width:var(--fw);height:calc(var(--fw)*0.66)}
+  .lv-reel{--fw:52vw;--fh:92.4vw}
+  .lv-reel__frame{width:var(--fw);height:var(--fh)}
+  /* the two words sit above and below the vertical frame, never on it */
+  .lv-reel__word--l{bottom:calc(50% + var(--fh) / 2 + 2.5vw)}
+  .lv-reel__word--r{top:calc(50% + var(--fh) / 2 + 2.5vw)}
   .lv-reel__ui{padding:4vw 4vw 3vw}
   .lv-reel__title{inset-inline-start:4vw;bottom:9vw;font-size:6.4vw}
   .lv-reel__play{right:4vw;bottom:9vw;font-size:2.6vw;padding:2.4vw 3.6vw}
@@ -66,14 +87,19 @@
 @media (max-width:900px){.lv-card.is-away{opacity:0;visibility:hidden}}
 
 /* ---------------------------------------------------------------- mobile fixes (v1 structure kept) */
+/* services film strip: runs on its own all the time, and can be dragged by hand */
+.lv-strip__track{padding-left:calc(var(--u)*1.1);cursor:grab;touch-action:pan-y}
+.lv-strip__track:active{cursor:grabbing}
+
 @media (max-width:900px){
-  /* services film strip: swipeable instead of a clipped card */
-  .lv-strip__track{transform:none!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
-    -webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .lv-strip__track::-webkit-scrollbar{display:none}
-  .lv-frame{scroll-snap-align:start}
+  .lv-strip__track{padding-left:3vw;overflow:visible}
   /* the project info panel sat on top of the card caption on a phone; the cards carry their own captions */
   .lv-work__info{display:none!important}
+  /* the fixed bar needs a solid backdrop: page content was showing through it on a phone */
+  .lv-nav{mix-blend-mode:normal;background:var(--lv-ink);border-bottom:1px solid rgba(230,241,245,.07)}
+  /* same for the scene strip at the bottom, which sat over the copy */
+  .lv-player{mix-blend-mode:normal}
+  .lv-player::before{content:'';position:fixed;left:0;right:0;bottom:0;height:11vw;background:linear-gradient(transparent,var(--lv-ink) 38%);z-index:-1;pointer-events:none}
 }
 
 @media (max-width:900px){
@@ -86,3 +112,13 @@
   .lv-partners{padding-bottom:18vw}
   .lv-partners .lv-stats{margin-bottom:4vw}
 }
+
+/* the name in Syne, the face his approved portfolio is set in, with a motion mark beside it */
+@font-face{font-family:"Syne";src:url(../fonts/syne.woff2) format("woff2");font-weight:400 800;font-display:swap}
+.lv-logo__word{font-family:"Syne","LV Archivo",Arial,sans-serif;font-weight:800;letter-spacing:.01em;font-stretch:normal}
+.az-mark{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--u)*2.5);height:calc(var(--u)*2.5);margin-inline-end:calc(var(--u)*0.95);flex:none}
+.az-mark svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 calc(var(--u)*0.5) rgba(34,211,238,.55))}
+.az-mark .az-ring{transform-origin:20px 20px;animation:az-spin 11s linear infinite}
+@keyframes az-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.az-mark .az-ring{animation:none}}
+@media (max-width:900px){.az-mark{width:6.4vw;height:6.4vw;margin-inline-end:2.4vw}}

@@ -198,7 +198,7 @@
     if (!cv) return;
     var ctx = cv.getContext('2d');
     /* the showreel plays his real reels (muted, inline, looped) inside the same frame animation */
-    var sources = ['out-mg', 'out-dar', 'out-ben', 'out-brand'].map(function (n) {
+    var sources = ['out-mg', 'out-dar', 'out-ben', 'out-brand-v'].map(function (n) {
       var v = document.createElement('video');
       v.src = 'assets/video/' + n + '.mp4';
       v.poster = 'assets/video/' + n + '.jpg';
@@ -471,27 +471,82 @@
 
 
     /* --- Adobe tool tiles: the only moving 3D objects (Ps, Ai, Ae, Pr, Id, Lr) */
-    function toolTexture(label, color) {
-      var cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    function rgbOf(hex) {
+      var h = hex.replace('#', '');
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    function rgba(hex, a) { var c = rgbOf(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+    /* a soft environment so the glass tiles catch light on every face */
+    (function env() {
+      var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
       var x = cv.getContext('2d');
-      var m = 24, r = 92;
-      x.beginPath();
-      x.moveTo(m + r, m); x.lineTo(512 - m - r, m); x.quadraticCurveTo(512 - m, m, 512 - m, m + r);
-      x.lineTo(512 - m, 512 - m - r); x.quadraticCurveTo(512 - m, 512 - m, 512 - m - r, 512 - m);
-      x.lineTo(m + r, 512 - m); x.quadraticCurveTo(m, 512 - m, m, 512 - m - r);
-      x.lineTo(m, m + r); x.quadraticCurveTo(m, m, m + r, m); x.closePath();
-      x.fillStyle = '#08131a'; x.fill();
-      x.lineWidth = 12; x.strokeStyle = color; x.stroke();
-      x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = '700 208px Arial, Helvetica, sans-serif';
-      x.fillText(label, 256, 272);
+      var g = x.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, '#0d3040'); g.addColorStop(.55, '#061018'); g.addColorStop(1, '#02060a');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 64);
+      x.fillStyle = 'rgba(165,243,252,.95)'; x.beginPath(); x.arc(28, 12, 11, 0, 7); x.fill();
+      x.fillStyle = 'rgba(56,189,248,.8)'; x.beginPath(); x.arc(96, 22, 8, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.arc(70, 6, 5, 0, 7); x.fill();
+      var tex = new THREE.CanvasTexture(cv);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = tex;
+    })();
+
+    function toolTexture(label, color) {
+      var S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+      var x = cv.getContext('2d');
+      var m = 26, r = 110;
+      function path() {
+        x.beginPath();
+        x.moveTo(m + r, m); x.lineTo(S - m - r, m); x.quadraticCurveTo(S - m, m, S - m, m + r);
+        x.lineTo(S - m, S - m - r); x.quadraticCurveTo(S - m, S - m, S - m - r, S - m);
+        x.lineTo(m + r, S - m); x.quadraticCurveTo(m, S - m, m, S - m - r);
+        x.lineTo(m, m + r); x.quadraticCurveTo(m, m, m + r, m); x.closePath();
+      }
+      /* glass body */
+      path();
+      var g = x.createLinearGradient(0, 0, S, S);
+      g.addColorStop(0, rgba(color, .40));
+      g.addColorStop(.42, rgba(color, .12));
+      g.addColorStop(1, 'rgba(3,9,13,.97)');
+      x.fillStyle = g; x.fill();
+      x.save(); path(); x.clip();
+      var h1 = x.createRadialGradient(S * .24, S * .14, 6, S * .24, S * .14, S * .46);
+      h1.addColorStop(0, 'rgba(255,255,255,.34)');
+      h1.addColorStop(.38, 'rgba(255,255,255,.06)');
+      h1.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = h1; x.fillRect(0, 0, S, S);
+      var h2 = x.createRadialGradient(S * .82, S * 1.02, 10, S * .82, S * 1.02, S * .72);
+      h2.addColorStop(0, rgba(color, .38)); h2.addColorStop(1, rgba(color, 0));
+      x.fillStyle = h2; x.fillRect(0, 0, S, S);
+      x.restore();
+      /* lit edge */
+      path(); x.lineWidth = 11; x.strokeStyle = rgba(color, .92); x.stroke();
+      path(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.40)'; x.stroke();
+      /* glyph */
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.shadowColor = rgba(color, .95); x.shadowBlur = 30;
+      x.fillStyle = color;
+      x.font = '800 ' + (label.length > 2 ? 150 : 205) + 'px Arial, Helvetica, sans-serif';
+      x.fillText(label, S / 2, S / 2 + 8);
+      x.shadowBlur = 0;
+      x.fillStyle = 'rgba(255,255,255,.30)';
+      x.font = '800 ' + (label.length > 2 ? 150 : 205) + 'px Arial, Helvetica, sans-serif';
+      x.fillText(label, S / 2, S / 2 + 6);
       var tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
       return tex;
     }
     function buildToolTile(label, color, size) {
-      var geo = new THREE.BoxGeometry(size, size, size * 0.14);
-      var face = new THREE.MeshStandardMaterial({ map: toolTexture(label, color), metalness: 0.32, roughness: 0.34, transparent: true, opacity: 0.97 });
-      var edge = new THREE.MeshStandardMaterial({ color: 0x0a141a, metalness: 0.55, roughness: 0.5, transparent: true, opacity: 0.97 });
+      var geo = new THREE.BoxGeometry(size, size, size * 0.15);
+      var face = new THREE.MeshPhysicalMaterial({
+        map: toolTexture(label, color), metalness: 0.30, roughness: 0.14,
+        clearcoat: 1, clearcoatRoughness: 0.06, reflectivity: 1, envMapIntensity: 1.1,
+        transparent: true, opacity: 1
+      });
+      var edge = new THREE.MeshPhysicalMaterial({
+        color: 0x0b1a22, metalness: 0.55, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: .9
+      });
       return new THREE.Mesh(geo, [edge, edge, edge, edge, face, face]);
     }
     function buildToolGroup(defs) {
@@ -500,26 +555,118 @@
         var t = buildToolTile(d.label, d.color, d.size);
         t.position.set(d.x, d.y, d.z || 0);
         t.rotation.set(d.rx || 0, d.ry || 0, d.rz || 0);
+        t.userData.base = { x: d.x, y: d.y, z: d.z || 0, rx: d.rx || 0, ry: d.ry || 0, rz: d.rz || 0, size: d.size };
         g.add(t);
       });
       return g;
     }
 
-    var PS = '#31a8ff', AI = '#ff9a00', AE = '#9a9aff', PR = '#9a9aff', ID = '#ff3366', LR = '#31a8ff';
+    /* every tool Ahmed works in: Adobe suite, Behance, and the AI models */
+    var C = {
+      Ps: '#31a8ff', Ai: '#ff9a00', Ae: '#9999ff', Pr: '#9999ff', Id: '#ff3366', Lr: '#31a8ff',
+      Ln: '#9ad6ff', Au: '#00e4bb', Ic: '#44d62c', Xd: '#ff61f6', Fg: '#a259ff', Be: '#1769ff',
+      GPT: '#10a37f', Cl: '#d97757', Gm: '#8ab4f8', Rw: '#9be7ff', Kl: '#4da3ff', Ma: '#e6d3a3',
+      Ag: '#b48cff', Fl: '#ff7a59'
+    };
     var toolsA = buildToolGroup([
-      { label: 'Ps', color: PS, size: 1.02, x: -0.30, y: 0.24, z: 0.05, rz: 0.10, ry: -0.12 },
-      { label: 'Ai', color: AI, size: 0.92, x: 0.46, y: -0.16, z: 0.26, rz: -0.08, ry: 0.10 },
-      { label: 'Lr', color: LR, size: 0.74, x: 0.58, y: 0.60, z: -0.22, rz: 0.16, ry: -0.16 }
+      { label: 'Ps', color: C.Ps, size: 1.06, x: -0.44, y: 0.30, z: 0.10, rz: 0.10, ry: -0.14 },
+      { label: 'Ai', color: C.Ai, size: 0.96, x: 0.34, y: -0.08, z: 0.32, rz: -0.08, ry: 0.12 },
+      { label: 'Lr', color: C.Lr, size: 0.80, x: 0.64, y: 0.62, z: -0.08, rz: 0.16, ry: -0.18 },
+      { label: 'Ae', color: C.Ae, size: 0.74, x: -0.80, y: -0.58, z: -0.18, rz: -0.14, ry: 0.16 },
+      { label: 'Pr', color: C.Pr, size: 0.68, x: 0.06, y: 0.92, z: -0.34, rz: 0.06, ry: -0.08 },
+      { label: 'Id', color: C.Id, size: 0.62, x: -0.12, y: -0.96, z: 0.06, rz: 0.12, ry: 0.10 }
     ]);
     var toolsB = buildToolGroup([
-      { label: 'Ae', color: AE, size: 0.98, x: -0.24, y: 0.22, z: 0.05, rz: 0.09 },
-      { label: 'Pr', color: PR, size: 0.86, x: 0.40, y: -0.22, z: 0.24, rz: -0.10 }
+      { label: 'Ln', color: C.Ln, size: 0.52, x: -0.16, y: 1.02, z: 0.10, rz: 0.08, ry: -0.14 },
+      { label: 'Au', color: C.Au, size: 0.46, x: 0.22, y: 0.62, z: -0.10, rz: -0.07, ry: 0.12 },
+      { label: 'Ic', color: C.Ic, size: 0.44, x: -0.10, y: 0.22, z: 0.12, rz: 0.10, ry: -0.10 },
+      { label: 'Xd', color: C.Xd, size: 0.42, x: 0.20, y: -0.16, z: -0.08, rz: -0.09, ry: 0.14 },
+      { label: 'Fg', color: C.Fg, size: 0.40, x: -0.08, y: -0.54, z: 0.08, rz: 0.07, ry: -0.12 },
+      { label: 'B\u0113', color: C.Be, size: 0.46, x: 0.22, y: -0.92, z: -0.12, rz: -0.08, ry: 0.10 },
+      { label: 'Fl', color: C.Fl, size: 0.38, x: -0.04, y: -1.28, z: 0.06, rz: 0.06, ry: -0.08 }
     ]);
     var toolsC = buildToolGroup([
-      { label: 'Id', color: ID, size: 0.96, x: -0.26, y: 0.18, z: 0.05, rz: 0.08 },
-      { label: 'Ps', color: PS, size: 0.80, x: 0.38, y: -0.24, z: 0.22, rz: -0.12 }
+      { label: 'GPT', color: C.GPT, size: 0.98, x: -0.38, y: 0.26, z: 0.08, rz: 0.09, ry: -0.12 },
+      { label: 'Cl', color: C.Cl, size: 0.88, x: 0.30, y: -0.14, z: 0.30, rz: -0.09, ry: 0.12 },
+      { label: 'Gm', color: C.Gm, size: 0.76, x: 0.60, y: 0.58, z: -0.10, rz: 0.14, ry: -0.16 },
+      { label: 'Rw', color: C.Rw, size: 0.70, x: -0.76, y: -0.54, z: -0.16, rz: -0.13, ry: 0.15 },
+      { label: 'Kl', color: C.Kl, size: 0.64, x: 0.02, y: 0.88, z: -0.30, rz: 0.07, ry: -0.07 },
+      { label: 'Ma', color: C.Ma, size: 0.60, x: -0.12, y: -0.90, z: 0.04, rz: 0.10, ry: 0.09 },
+      { label: 'Ag', color: C.Ag, size: 0.58, x: 0.78, y: -0.58, z: -0.24, rz: -0.10, ry: 0.18 }
     ]);
     scene.add(toolsA); scene.add(toolsB); scene.add(toolsC);
+
+    /* a slow field of glowing stars behind every section */
+    var starField = (function () {
+      var g = new THREE.Group();
+      function layer(count, spread, zNear, zFar, size, color, op) {
+        var geo = new THREE.BufferGeometry();
+        var p = new Float32Array(count * 3);
+        for (var i = 0; i < count; i++) {
+          p[i * 3] = (Math.random() - 0.5) * spread;
+          p[i * 3 + 1] = (Math.random() - 0.5) * spread * 0.72;
+          p[i * 3 + 2] = zNear + Math.random() * (zFar - zNear);
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+        var mat = new THREE.PointsMaterial({
+          color: color, size: size, sizeAttenuation: true, transparent: true,
+          opacity: op, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        var pts = new THREE.Points(geo, mat);
+        pts.userData.base = op;
+        g.add(pts);
+        return pts;
+      }
+      layer(420, 26, -15, -3, 0.055, 0xa5f3fc, 0.85);
+      layer(240, 22, -9, -1, 0.085, 0x38bdf8, 0.55);
+      layer(140, 18, -6, 1, 0.11, 0xe6f1f5, 0.35);
+      scene.add(g);
+      return g;
+    })();
+
+    /* the montage furniture that lives in the black space around the showreel */
+    var reelScene = new THREE.Group();
+    (function buildReelScene() {
+      var kfMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0e7490, emissiveIntensity: 1.1, metalness: 0.9, roughness: 0.2 });
+      var spin = [];
+      for (var i = 0; i < 7; i++) {
+        var d = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), kfMat);
+        var side = i % 2 ? 1 : -1;
+        d.position.set(side * (1.62 + (i % 3) * 0.34), 1.22 - i * 0.42, -0.7 + (i % 3) * 0.45);
+        d.userData.spin = 0.5 + (i % 4) * 0.35;
+        d.userData.kind = 'kf';
+        spin.push(d); reelScene.add(d);
+      }
+      var curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-3.05, 0.72, -0.2), new THREE.Vector3(-2.35, 1.15, -0.5),
+        new THREE.Vector3(-2.95, 1.62, -0.3), new THREE.Vector3(-2.05, 1.78, -0.6)
+      ]);
+      reelScene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 70, 0.012, 8, false),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0b6b80, emissiveIntensity: 1.2, metalness: 0.8, roughness: 0.3 })
+      ));
+      var cardMat = new THREE.MeshPhysicalMaterial({ color: 0x081820, metalness: 0.45, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.92 });
+      var edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+      for (var k = 0; k < 3; k++) {
+        var w = 0.32, h = 0.56;
+        var card = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.018), cardMat);
+        card.position.set(2.0 + (k % 2) * 0.30, 0.95 - k * 0.88, -0.9 - k * 0.25);
+        card.rotation.set(0.12, -0.55, 0.1 + k * 0.04);
+        card.userData.kind = 'card';
+        reelScene.add(card);
+        var wire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, 0.018)), edgeMat);
+        wire.position.copy(card.position); wire.rotation.copy(card.rotation);
+        wire.userData.kind = 'card';
+        reelScene.add(wire);
+      }
+      var bar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.016, 0.016), new THREE.MeshStandardMaterial({ color: 0x0e7490, metalness: 0.6, roughness: 0.45 }));
+      bar.position.set(0, -1.52, -1.0); bar.userData.kind = 'bar'; reelScene.add(bar);
+      var head = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.17, 0.028), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 1.2 }));
+      head.position.set(-1.05, -1.52, -1.0); head.userData.kind = 'bar'; reelScene.add(head);
+      reelScene.userData.head = head;
+      reelScene.userData.spin = spin;
+      scene.add(reelScene);
+    })();
 
     /* keyframes: p (0..1 of the whole page), position, rotation, scale, opacity */
     var K = {
@@ -602,13 +749,62 @@
       secs.forEach(function (s) { if (s.getBoundingClientRect().top <= mid) active = s; });
       var name = active ? active.getAttribute('data-lv') : 'hero';
       var wide = innerWidth >= 900;
+      starField.rotation.z = t * 0.012;
+      starField.position.y = Math.sin(t * 0.09) * 0.22;
+      starField.children.forEach(function (pts, i) {
+        pts.material.opacity = pts.userData.base * (0.72 + 0.28 * Math.sin(t * (0.5 + i * 0.35) + i));
+      });
+      reelScene.visible = name === 'reel';
+      if (reelScene.visible && active) {
+        var rr = active.getBoundingClientRect();
+        var rp = clamp((innerHeight - rr.top) / (innerHeight + rr.height), 0, 1);
+        reelScene.position.y = (rp - 0.5) * 0.85;
+        reelScene.rotation.y = (rp - 0.5) * 0.55;
+        reelScene.userData.spin.forEach(function (d, i) {
+          d.rotation.x = t * d.userData.spin * 0.6 + i;
+          d.rotation.y = t * d.userData.spin * 0.45;
+          if (!wide) {
+            /* phones: the furniture would sit off-screen, so the keyframes gather above and below the reel */
+            var up = i < 4;
+            d.position.set(up ? (-0.52 + i * 0.34) : (-0.44 + (i - 4) * 0.36), up ? (1.28 + (i % 2) * 0.22) : (-1.22 - (i % 2) * 0.2), -0.4);
+          }
+        });
+        reelScene.children.forEach(function (o) {
+          if (o.userData.kind && o.userData.kind !== 'kf') o.visible = wide;
+        });
+        reelScene.userData.head.position.x = -1.15 + rp * 2.3;
+      }
       toolsA.visible = name === 'hero' && lensSt.o > 0.01;
-      toolsB.visible = wide && name === 'services' && reelSt.o > 0.01;
-      toolsC.visible = wide && name === 'cta' && clapSt.o > 0.01;
+      toolsB.visible = wide && name === 'about';
+      toolsC.visible = wide && name === 'cta';
+      /* the about and cta clusters ride the scroll: they climb and turn as their section passes */
+      if (wide && active) {
+        var ar = active.getBoundingClientRect();
+        var sp = clamp((innerHeight - ar.top) / (innerHeight + ar.height), 0, 1);
+        var drift = (sp - 0.5) * 1.25;
+        if (toolsB.visible) {
+          toolsB.scale.setScalar(1);
+          toolsB.position.set(2.14, 0.10 - drift * 0.9, -0.55);
+          toolsB.rotation.set(0.05, drift * 0.8, drift * 0.08);
+        }
+        if (toolsC.visible) {
+          toolsC.scale.setScalar(1);
+          toolsC.position.set(1.40, 0.20 - drift, -0.55);
+          toolsC.rotation.set(0.04, drift * 0.9, drift * 0.10);
+        }
+      }
       if (!wide) {
-        /* phones: keep the tool cluster small and clear of the hero copy */
-        toolsA.scale.setScalar(lensSt.s * 0.62);
-        toolsA.position.set(0.52, -1.28 + Math.sin(t * 0.6) * 0.02, -0.4);
+        /* phones: the hero cluster becomes a tidy two-row shelf clear of the copy */
+        toolsA.scale.setScalar(0.60);
+        toolsA.rotation.set(0, 0, 0);
+        toolsA.position.set(0, -0.92 + Math.sin(t * 0.6) * 0.02, -0.5);
+        toolsA.children.forEach(function (tl, i) {
+          var per = 3, row = Math.floor(i / per), col = i % per;
+          var cnt = Math.min(per, toolsA.children.length - row * per);
+          var bx = (col - (cnt - 1) / 2) * 0.78;
+          tl.position.set(bx, 0.42 - row * 0.80, (i % 2 ? 0.18 : -0.18));
+          tl.rotation.set(0, bx * 0.30, bx * 0.10);
+        });
       } else {
         toolsA.position.y += Math.sin(t * 0.6) * 0.02;
       }
@@ -659,30 +855,56 @@
     var count = $('[data-lv-count]');
     if (!sec || !track) return;
     var frames = $$('.lv-frame', track);
-    var x = 0, tx = 0, maxX = 0;
+    if (!frames.length) return;
+    var n = frames.length;
+    /* a second copy of the set makes the loop seamless */
+    track.insertAdjacentHTML('beforeend', track.innerHTML);
+    var step = 0, setW = 0, pos = 0, drag = 0, dragging = false, startX = 0, lastT = 0;
+    var SPEED = 34; /* px per second, the strip always travels */
     function measure() {
-      maxX = Math.max(0, track.scrollWidth - innerWidth + (innerWidth * 0.12));
+      var f = frames[0];
+      var cs = getComputedStyle(track);
+      var g = parseFloat(cs.columnGap || cs.gap) || 0;
+      var w = f.getBoundingClientRect().width;
+      if (w > 1) { step = w + g; setW = step * n; }
     }
     measure();
     addEventListener('resize', measure);
-    function update() {
+    addEventListener('load', measure);
+    track.addEventListener('pointerdown', function (e) {
+      dragging = true; startX = e.clientX; drag = 0;
+      if (track.setPointerCapture) { try { track.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
+    track.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      drag = -(e.clientX - startX);
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false; pos += drag; drag = 0;
+    }
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('pointerleave', endDrag);
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (!setW) measure();
+      if (!lastT) lastT = now;
+      var dt = Math.min(64, now - lastT) / 1000;
+      lastT = now;
+      if (!setW) return;
       var r = sec.getBoundingClientRect();
       var p = clamp(-r.top / (r.height * 0.85), 0, 1);
-      tx = -p * maxX;
-      if (count && frames.length) {
-        var idx = clamp(Math.round((p * maxX) / (frames[0].offsetWidth + 22)) + 1, 1, frames.length);
+      if (!dragging) pos += SPEED * dt;
+      var total = pos + drag + p * setW * 0.5;
+      var off = ((total % setW) + setW) % setW;
+      track.style.transform = 'translate3d(' + (-off).toFixed(2) + 'px,0,0)';
+      if (count) {
+        var idx = (Math.round(off / step) % n) + 1;
         count.textContent = ('0' + idx).slice(-2);
       }
     }
-    addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', update);
-    if (lenis) lenis.on('scroll', update);
-    (function tick() {
-      requestAnimationFrame(tick);
-      x = mix(x, tx, 0.12);
-      track.style.transform = 'translate3d(' + x + 'px,0,0)';
-    })();
-    update();
+    requestAnimationFrame(tick);
   })();
 
   /* ---------------------------------------------------------------- work ring */
@@ -865,6 +1087,25 @@
       });
     });
   }
+
+  /* ---------------------------------------------------------------- phone nav: steps out of the way while reading */
+  (function navAutoHide() {
+    var nav = $('.lv-nav');
+    if (!nav) return;
+    var last = scrollY, hidden = false;
+    nav.style.transition = 'transform .32s ease';
+    function onScroll() {
+      if (innerWidth >= 900) {
+        if (hidden) { nav.style.transform = ''; hidden = false; }
+        last = scrollY; return;
+      }
+      var y = scrollY;
+      if (y > last + 6 && y > 120 && !hidden) { nav.style.transform = 'translateY(-110%)'; hidden = true; }
+      else if (y < last - 6 && hidden) { nav.style.transform = ''; hidden = false; }
+      last = y;
+    }
+    addEventListener('scroll', onScroll, { passive: true });
+  })();
 
   /* ---------------------------------------------------------------- boot */
   function start() {

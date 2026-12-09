@@ -39,7 +39,18 @@
 
 <header class="lv-nav">
 	<a class="lv-logo" href="#top" rel="home">
-		<span class="lv-logo__mark" aria-hidden="true"><i></i><i></i><i></i></span>
+		<span class="az-mark" aria-hidden="true">
+			<svg viewBox="0 0 40 40" focusable="false">
+				<defs>
+					<linearGradient id="azg" x1="0" y1="0" x2="1" y2="1">
+						<stop offset="0" stop-color="#a5f3fc"/><stop offset=".5" stop-color="#22d3ee"/><stop offset="1" stop-color="#0e7490"/>
+					</linearGradient>
+				</defs>
+				<circle class="az-ring" cx="20" cy="20" r="15.5" fill="none" stroke="url(#azg)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="21 10"/>
+				<path d="M16.6 12.8 L28 20 L16.6 27.2 Z" fill="url(#azg)"/>
+				<circle cx="20" cy="20" r="18.6" fill="none" stroke="rgba(34,211,238,.22)" stroke-width="1"/>
+			</svg>
+		</span>
 		<span class="lv-logo__word">AHMED ZIDAN</span>
 	</a>
 	<nav class="lv-nav__links" aria-label="Primary">
@@ -113,7 +124,7 @@
 			<div class="lv-reel__frame" data-lv-cursor="PLAY ▶">
 				<canvas class="lv-reel__canvas" aria-hidden="true"></canvas>
 				<div class="lv-reel__ui">
-					<div class="lv-reel__top"><span><span class="lv-rec"></span> SHOWREEL ’26</span><span>4K · 2.39:1</span></div>
+					<div class="lv-reel__top"><span><span class="lv-rec"></span> SHOWREEL ’26</span><span>4K · 9:16</span></div>
 					<div class="lv-reel__bottom" aria-hidden="true">
 						<span class="lv-reel__time">00:12</span>
 						<span class="lv-reel__scrub"><i></i></span>
@@ -136,12 +147,12 @@
 		<div class="lv-services__head">
 			<div>
 				<p class="lv-label">(Services — 02)</p>
-				<h2 class="lv-h2">Eight ways to <em>move</em><br>
-an audience.</h2>
+				<h2 class="lv-h2">Ten years of brand,<br>
+motion and <em>media</em>.</h2>
 			</div>
 			<div class="lv-services__count" aria-hidden="true"><b data-lv-count>01</b> / 08</div>
 		</div>
-		<div class="lv-strip" data-lv-cursor="SCROLL ↓">
+		<div class="lv-strip" data-lv-cursor="DRAG ↔">
 			<div class="lv-strip__track">
 				<article class="lv-frame">
 					<div class="lv-frame__top"><span>SC.04 — TK.01</span><span class="lv-frame__n" aria-hidden="true">01</span></div>
@@ -222,7 +233,7 @@ an audience.</h2>
 	<section class="lv-work" data-lv="work" data-scene="SC 05 — SELECTED WORK" id="work">
 		<div class="lv-work__bg" aria-hidden="true"><span>SELECTED</span><span>WORK</span></div>
 		<p class="lv-label lv-work__label">(Selected work — 03)</p>
-		<div class="lv-ring-wrap" data-lv-cursor="SCROLL ↓">
+		<div class="lv-ring-wrap" data-lv-cursor="DRAG ↔">
 			<div class="lv-ring">
 				<figure class="lv-card" data-name="Aquafina" data-desc="Unofficial Aquafina campaign: a key visual system with retouching, compositing and Arabic type, built for a summer social rollout." data-link="https://www.behance.net/ahmedzidan23">
 					<div class="lv-card__f">
